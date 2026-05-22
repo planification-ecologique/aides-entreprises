@@ -1,0 +1,31 @@
+{
+  "name": "rnasp-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "RNASP — Référentiel National des Aides et Subventions Publiques · volet Entreprises et professionnels",
+  "scripts": {
+    "copy:dsfr": "node scripts/copy-dsfr.mjs",
+    "predev": "node scripts/copy-dsfr.mjs",
+    "prebuild": "node scripts/copy-dsfr.mjs",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@gouvfr/dsfr": "^1.12.1",
+    "papaparse": "^5.4.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@types/papaparse": "^5.3.14",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8"
+  }
+}

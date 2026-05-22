@@ -5,3 +5,4 @@ venv/
 .env
 output/
 data/raw/
+*.DS_Store

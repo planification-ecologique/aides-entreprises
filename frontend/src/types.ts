@@ -1,0 +1,77 @@
+// Types partagés du RNASP.
+
+// Un porteur d'aide tel que stocké dans la base (champ `porteurs`, JSON).
+export interface Porteur {
+  nom: string;
+  roles: string[];
+}
+
+// Portée géographique décodée à partir d'un code (REG-44, DEP-971, PAYS-99100…).
+export interface GeoEntry {
+  code: string;
+  label: string | null;
+  scope: GeoScope;
+}
+
+export type GeoScope =
+  | "National"
+  | "Régional"
+  | "Départemental"
+  | "Communal"
+  | "Intercommunal"
+  | "Autre"
+  | "Non précisé";
+
+// Ligne brute issue du CSV (schéma dispositif-aide-professionnels).
+// Toutes les colonnes sont des chaînes (ou absentes).
+export interface RawAide {
+  id?: string;
+  titre?: string;
+  promesse?: string;
+  description?: string;
+  eligibilite?: string;
+  types_aides?: string;
+  porteurs?: string;
+  programmes_parents?: string;
+  url_source?: string;
+  cibles?: string;
+  eligibilite_geographique?: string;
+  eligibilite_geographique_exclusions?: string;
+  date_ouverture?: string;
+  date_cloture?: string;
+  date_mise_a_jour?: string;
+  bases_juridiques?: string;
+  eligibilite_effectifs_minimum?: string;
+  eligibilite_effectifs_maximum?: string;
+  eligibilite_categorie_taille_entreprise?: string;
+  eligibilite_minimum_annees_existence?: string;
+  eligibilite_forme_juridique?: string;
+  eligibilite_forme_juridique_exclusions?: string;
+  ciblage_secteurs_activite?: string;
+  ciblage_naf?: string;
+  ciblage_naf_exclusions?: string;
+  chainage_paiement?: string;
+}
+
+// Ligne enrichie utilisée par l'interface.
+export interface Aide extends RawAide {
+  _key: string;
+  _porteurs: Porteur[];
+  _porteurNames: string[];
+  _types: string[];
+  _tailles: string[];
+  _secteurs: string[];
+  _geo: GeoEntry[];
+  _scopes: string[];
+  _norm: string;
+  _search: string;
+}
+
+// Groupe de doublons potentiels.
+export interface DuplicateGroup {
+  id: string;
+  members: Aide[];
+  score: number;
+  porteurOverlap: boolean;
+  sameTitle: boolean;
+}
