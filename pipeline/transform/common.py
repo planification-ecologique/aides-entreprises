@@ -3,11 +3,40 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 from pipeline.config import NAMESPACE_AIDES_ENTREPRISES, SCHEMA_COLUMNS
+
+# Octets CP1252 souvent lus à tort en ISO-8859-1 (ex. 0x92 → U+0092 → "")
+_CP1252_REPAIRS: dict[str, str] = {
+    "\x82": "\u201a",
+    "\x85": "\u2026",
+    "\x91": "\u2018",
+    "\x92": "\u2019",
+    "\x93": "\u201c",
+    "\x94": "\u201d",
+    "\x96": "\u2013",
+    "\x97": "\u2014",
+}
+
+
+def sanitize_text(value: str | None) -> str:
+    """Normalise le texte pour un export UTF-8 propre."""
+    if not value:
+        return ""
+    text = str(value)
+    for bad, good in _CP1252_REPAIRS.items():
+        text = text.replace(bad, good)
+    text = text.replace("\ufffd", "")
+    text = "".join(
+        char
+        for char in text
+        if char in "\n\r\t" or not unicodedata.category(char).startswith("C")
+    )
+    return unicodedata.normalize("NFC", text).strip()
 
 
 def stable_id(source: str, external_id: str) -> str:
@@ -20,7 +49,7 @@ def stable_id(source: str, external_id: str) -> str:
 
 
 def truncate(text: str, max_len: int) -> str:
-    text = (text or "").strip()
+    text = sanitize_text(text)
     if len(text) <= max_len:
         return text
     return text[: max_len - 1].rstrip() + "…"
@@ -94,5 +123,10 @@ def deduplicate_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     return unique
 
 
+def clean_row(row: dict[str, str]) -> dict[str, str]:
+    return {key: sanitize_text(value) for key, value in row.items()}
+
+
 def ensure_schema_columns(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    return [{col: row.get(col, "") for col in SCHEMA_COLUMNS} for row in rows]
+    cleaned = [clean_row(row) for row in rows]
+    return [{col: row.get(col, "") for col in SCHEMA_COLUMNS} for row in cleaned]

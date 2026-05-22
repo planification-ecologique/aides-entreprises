@@ -15,10 +15,21 @@ from pipeline.config import (
 )
 
 
+def _decode_legacy_csv(content: bytes) -> str:
+    """
+    Fichiers aides-entreprises.fr : CP1252 (apostrophes typographiques 0x92, etc.).
+    ISO-8859-1 transforme ces octets en caractères de contrôle (affichés ).
+    """
+    try:
+        return content.decode("cp1252")
+    except UnicodeDecodeError:
+        return content.decode("iso-8859-1")
+
+
 def _fetch_csv_semicolon(url: str, session: requests.Session) -> list[dict[str, str]]:
     response = session.get(url, timeout=120)
     response.raise_for_status()
-    text = response.content.decode("iso-8859-1")
+    text = _decode_legacy_csv(response.content)
     return list(csv.DictReader(io.StringIO(text), delimiter=";"))
 
 
