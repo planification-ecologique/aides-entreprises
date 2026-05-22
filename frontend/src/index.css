@@ -235,11 +235,60 @@ body {
   margin-bottom: 1.5rem;
   background: var(--background-default-grey);
 }
+.rnasp-dup-group {
+  padding: 0;
+}
+.rnasp-dup-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+}
+.rnasp-dup-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.rnasp-dup-toggle:hover .rnasp-dup-title {
+  text-decoration: underline;
+}
+.rnasp-dup-title {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.rnasp-dup-badges {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: none;
+}
+.rnasp-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+  color: var(--text-action-high-blue-france);
+}
+.rnasp-chevron--open {
+  transform: rotate(90deg);
+}
 .rnasp-dup-members {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1rem;
-  margin-top: 1rem;
+  margin: 0 1.25rem 1.25rem;
 }
 .rnasp-dup-member {
   border: 1px solid var(--border-default-grey);

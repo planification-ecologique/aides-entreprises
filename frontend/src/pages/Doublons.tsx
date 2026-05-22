@@ -46,12 +46,24 @@ function DoublonsInner() {
   const { aides } = useAides();
   const [threshold, setThreshold] = useState(0.6);
   const [detail, setDetail] = useState<Aide | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const groups = useMemo(() => findDuplicates(aides, threshold), [aides, threshold]);
   const affected = useMemo(
     () => groups.reduce((n, g) => n + g.members.length, 0),
     [groups]
   );
+
+  const toggleGroup = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const expandAll = () => setExpanded(new Set(groups.map((g) => g.id)));
+  const collapseAll = () => setExpanded(new Set());
+  const allOpen = groups.length > 0 && groups.every((g) => expanded.has(g.id));
 
   return (
     <>
@@ -90,7 +102,10 @@ function DoublonsInner() {
               max="0.95"
               step="0.05"
               value={threshold}
-              onChange={(e) => setThreshold(parseFloat(e.target.value))}
+              onChange={(e) => {
+                setThreshold(parseFloat(e.target.value));
+                setExpanded(new Set());
+              }}
               style={{ width: "100%" }}
             />
             <p className="fr-text--xs" style={{ color: "var(--text-mention-grey)" }}>
@@ -117,50 +132,80 @@ function DoublonsInner() {
             <p>Abaissez le seuil de similarité pour explorer des rapprochements plus lâches.</p>
           </div>
         ) : (
-          groups.map((g) => (
-            <div className="rnasp-dup-group" key={g.id}>
-              <div
-                className="fr-grid-row fr-grid-row--middle"
-                style={{ justifyContent: "space-between", gap: "0.5rem" }}
+          <>
+            <div className="fr-mb-2w" style={{ textAlign: "right" }}>
+              <button
+                className="fr-btn fr-btn--sm fr-btn--tertiary"
+                onClick={allOpen ? collapseAll : expandAll}
               >
-                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-                  <span className="fr-badge fr-badge--sm fr-badge--purple-glycine">
-                    {g.members.length} aides
-                  </span>
-                  <span
-                    className={`fr-badge fr-badge--sm ${
-                      g.score >= 0.85
-                        ? "fr-badge--error"
-                        : g.score >= 0.65
-                        ? "fr-badge--warning"
-                        : "fr-badge--info"
-                    }`}
-                  >
-                    {Math.round(g.score * 100)}% de similarité
-                  </span>
-                  {g.sameTitle && (
-                    <span className="fr-badge fr-badge--sm fr-badge--error">Titre identique</span>
-                  )}
-                  {g.porteurOverlap && (
-                    <span className="fr-badge fr-badge--sm fr-badge--no-icon">Porteur commun</span>
+                {allOpen ? "Tout replier" : "Tout déplier"}
+              </button>
+            </div>
+            {groups.map((g) => {
+              const open = expanded.has(g.id);
+              const groupTitle = g.members[0]?.titre || "Sans titre";
+              return (
+                <div className="rnasp-dup-group" key={g.id}>
+                  <div className="rnasp-dup-head">
+                    <button
+                      className="rnasp-dup-toggle"
+                      aria-expanded={open}
+                      onClick={() => toggleGroup(g.id)}
+                    >
+                      <span
+                        className={`fr-icon-arrow-right-s-line rnasp-chevron ${
+                          open ? "rnasp-chevron--open" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="rnasp-dup-title">{groupTitle}</span>
+                      <span className="rnasp-dup-badges">
+                        <span className="fr-badge fr-badge--sm fr-badge--purple-glycine">
+                          {g.members.length} aides
+                        </span>
+                        <span
+                          className={`fr-badge fr-badge--sm ${
+                            g.score >= 0.85
+                              ? "fr-badge--error"
+                              : g.score >= 0.65
+                              ? "fr-badge--warning"
+                              : "fr-badge--info"
+                          }`}
+                        >
+                          {Math.round(g.score * 100)}%
+                        </span>
+                        {g.sameTitle && (
+                          <span className="fr-badge fr-badge--sm fr-badge--error">
+                            Titre identique
+                          </span>
+                        )}
+                        {g.porteurOverlap && (
+                          <span className="fr-badge fr-badge--sm fr-badge--no-icon">
+                            Porteur commun
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    <a
+                      className="fr-link fr-icon-edit-line fr-link--icon-left fr-text--sm"
+                      href={GRIST_DOC_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Traiter dans Grist
+                    </a>
+                  </div>
+                  {open && (
+                    <div className="rnasp-dup-members">
+                      {g.members.map((m) => (
+                        <DupMember key={m._key} aide={m} onOpen={setDetail} />
+                      ))}
+                    </div>
                   )}
                 </div>
-                <a
-                  className="fr-link fr-icon-edit-line fr-link--icon-left fr-text--sm"
-                  href={GRIST_DOC_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Traiter dans Grist
-                </a>
-              </div>
-              <div className="rnasp-dup-members">
-                {g.members.map((m) => (
-                  <DupMember key={m._key} aide={m} onOpen={setDetail} />
-                ))}
-              </div>
-            </div>
-          ))
+              );
+            })}
+          </>
         )}
       </div>
 
