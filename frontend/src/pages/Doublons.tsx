@@ -82,7 +82,7 @@ function DupMember({
 
 function DoublonsInner() {
   const { aides } = useAides();
-  const [threshold, setThreshold] = useState(0.6);
+  const [threshold, setThreshold] = useState(0.8);
   const [detail, setDetail] = useState<Aide | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 

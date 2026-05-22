@@ -6,3 +6,4 @@ venv/
 output/
 data/raw/
 *.DS_Store
+*.cache
