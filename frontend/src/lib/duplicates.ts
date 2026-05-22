@@ -161,11 +161,33 @@ export function findDuplicates(aides: Aide[], threshold = 0.5): DuplicateGroup[]
         best = Math.max(best, scoreOf(idx[x], idx[y]));
       }
     }
+
+    // « Porteur commun » = un même porteur présent chez TOUS les membres
+    // (intersection non vide), et non simplement chez une paire.
+    let common: Set<string> | null = null;
+    for (const i of idx) {
+      const set = items[i].porteurs;
+      if (common === null) {
+        common = new Set(set);
+      } else {
+        for (const p of [...common]) if (!set.has(p)) common.delete(p);
+      }
+      if (common.size === 0) break;
+    }
+    const porteurOverlap = !!common && common.size > 0;
+
+    // Libellés d'affichage des porteurs communs (depuis le 1er membre).
+    const commonPorteurs =
+      porteurOverlap && common
+        ? (members[0]._porteurNames || []).filter((n) => common!.has(normalize(n)))
+        : [];
+
     result.push({
       id: `grp-${id}`,
       members,
       score: best,
-      porteurOverlap: c.porteurOverlap,
+      porteurOverlap,
+      commonPorteurs,
       sameTitle: new Set(members.map((m) => m._norm)).size === 1,
     });
   }

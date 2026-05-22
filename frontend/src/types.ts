@@ -73,5 +73,7 @@ export interface DuplicateGroup {
   members: Aide[];
   score: number;
   porteurOverlap: boolean;
+  // Porteur(s) présent(s) chez tous les membres (libellés d'affichage).
+  commonPorteurs: string[];
   sameTitle: boolean;
 }

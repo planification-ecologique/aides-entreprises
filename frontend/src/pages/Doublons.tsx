@@ -4,11 +4,49 @@ import DataState from "../components/DataState";
 import AideDetail from "../components/AideDetail";
 import { findDuplicates } from "../lib/duplicates";
 import { TypeBadges } from "../components/Badges";
-import { formatDate } from "../lib/data";
+import { formatDate, normalize } from "../lib/data";
 import { GRIST_DOC_URL } from "../config";
 import type { Aide } from "../types";
 
-function DupMember({ aide, onOpen }: { aide: Aide; onOpen: (a: Aide) => void }) {
+function PorteurList({ names, commonNorms }: { names: string[]; commonNorms: Set<string> }) {
+  if (names.length === 0) return <>Porteur non précisé</>;
+  // Porteur(s) commun(s) au groupe en premier.
+  const ordered = [...names].sort((a, b) => {
+    const ca = commonNorms.has(normalize(a)) ? 0 : 1;
+    const cb = commonNorms.has(normalize(b)) ? 0 : 1;
+    return ca - cb;
+  });
+  return (
+    <>
+      {ordered.map((n, i) => {
+        const isCommon = commonNorms.has(normalize(n));
+        return (
+          <span key={`${n}-${i}`}>
+            {i > 0 && ", "}
+            <span
+              style={{
+                fontWeight: isCommon ? 700 : undefined,
+                color: isCommon ? "var(--text-default-grey)" : undefined,
+              }}
+            >
+              {n}
+            </span>
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+function DupMember({
+  aide,
+  commonNorms,
+  onOpen,
+}: {
+  aide: Aide;
+  commonNorms: Set<string>;
+  onOpen: (a: Aide) => void;
+}) {
   return (
     <div className="rnasp-dup-member">
       <TypeBadges types={aide._types} />
@@ -29,7 +67,7 @@ function DupMember({ aide, onOpen }: { aide: Aide; onOpen: (a: Aide) => void }) 
         </button>
       </p>
       <p className="fr-text--xs fr-mb-1v" style={{ color: "var(--text-mention-grey)" }}>
-        {aide._porteurNames.join(", ") || "Porteur non précisé"}
+        <PorteurList names={aide._porteurNames} commonNorms={commonNorms} />
       </p>
       <p className="fr-text--xs fr-mb-1v" style={{ color: "var(--text-mention-grey)" }}>
         {aide._geo.map((g) => g.label).slice(0, 2).join(", ")}
@@ -144,6 +182,7 @@ function DoublonsInner() {
             {groups.map((g) => {
               const open = expanded.has(g.id);
               const groupTitle = g.members[0]?.titre || "Sans titre";
+              const commonNorms = new Set(g.commonPorteurs.map(normalize));
               return (
                 <div className="rnasp-dup-group" key={g.id}>
                   <div className="rnasp-dup-head">
@@ -180,8 +219,9 @@ function DoublonsInner() {
                           </span>
                         )}
                         {g.porteurOverlap && (
-                          <span className="fr-badge fr-badge--sm fr-badge--no-icon">
+                          <span className="fr-badge fr-badge--sm fr-badge--green-menthe fr-badge--no-icon">
                             Porteur commun
+                            {g.commonPorteurs.length > 0 ? ` : ${g.commonPorteurs[0]}` : ""}
                           </span>
                         )}
                       </span>
@@ -198,7 +238,7 @@ function DoublonsInner() {
                   {open && (
                     <div className="rnasp-dup-members">
                       {g.members.map((m) => (
-                        <DupMember key={m._key} aide={m} onOpen={setDetail} />
+                        <DupMember key={m._key} aide={m} commonNorms={commonNorms} onOpen={setDetail} />
                       ))}
                     </div>
                   )}
