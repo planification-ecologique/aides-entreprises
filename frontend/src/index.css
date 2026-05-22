@@ -304,3 +304,70 @@ body {
   line-height: 1.5;
   margin: 0;
 }
+
+/* Tableau de bord : grille de graphiques */
+.rnasp-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 1.5rem;
+}
+.rnasp-chart {
+  border: 1px solid var(--border-default-grey);
+  border-radius: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--background-default-grey);
+}
+
+.rnasp-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rnasp-bar-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.rnasp-bar-label {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rnasp-bar-track {
+  background: var(--background-alt-grey);
+  border-radius: 3px;
+  height: 0.85rem;
+  overflow: hidden;
+}
+.rnasp-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  min-width: 2px;
+}
+.rnasp-bar-value {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-default-grey);
+}
+.rnasp-bar-share {
+  color: var(--text-mention-grey);
+}
+
+/* Variante d'encart KPI avec alerte (bordure ambre/rouge) */
+.rnasp-stat--warn {
+  border-left-color: var(--border-plain-warning, #b34000);
+}
+.rnasp-stat--alert {
+  border-left-color: var(--border-plain-error, #ce0500);
+}
+.rnasp-stat--warn .rnasp-stat__num,
+.rnasp-stat--alert .rnasp-stat__num {
+  color: var(--text-default-grey);
+}

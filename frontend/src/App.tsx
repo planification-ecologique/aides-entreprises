@@ -3,6 +3,7 @@ import { Routes, Route, NavLink, Link, useLocation } from "react-router-dom";
 import { fetchAides, parseCSV } from "./lib/data";
 import { APP_NAME, APP_TITLE, APP_SEGMENT, GRIST_DOC_URL, SCHEMA_URL } from "./config";
 import Catalogue from "./pages/Catalogue";
+import Pilotage from "./pages/Pilotage";
 import Doublons from "./pages/Doublons";
 import APropos from "./pages/APropos";
 import type { Aide } from "./types";
@@ -145,6 +146,15 @@ function Header() {
               </li>
               <li className="fr-nav__item">
                 <NavLink
+                  to="/pilotage"
+                  className="fr-nav__link"
+                  style={({ isActive }) => ({ fontWeight: isActive ? 700 : undefined })}
+                >
+                  Pilotage
+                </NavLink>
+              </li>
+              <li className="fr-nav__item">
+                <NavLink
                   to="/doublons"
                   className="fr-nav__link"
                   style={({ isActive }) => ({ fontWeight: isActive ? 700 : undefined })}
@@ -237,6 +247,7 @@ export default function App() {
         <main role="main" style={{ flex: 1 }}>
           <Routes>
             <Route path="/" element={<Catalogue />} />
+            <Route path="/pilotage" element={<Pilotage />} />
             <Route path="/doublons" element={<Doublons />} />
             <Route path="/a-propos" element={<APropos />} />
           </Routes>
