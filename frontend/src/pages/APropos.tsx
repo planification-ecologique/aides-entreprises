@@ -1,4 +1,5 @@
 import { GRIST_DOC_URL, SCHEMA_URL, APP_NAME, APP_TITLE, APP_SEGMENT } from "../config";
+import GovernanceTabs from "./Gouvernance";
 
 export default function APropos() {
   return (
@@ -67,6 +68,15 @@ export default function APropos() {
         . Cette interface est un démonstrateur de visualisation&nbsp;; elle ne modifie jamais la
         base&nbsp;: toute édition passe par Grist.
       </p>
+
+      <h2 className="fr-h4 fr-mt-6w" id="gouvernance">Gouvernance</h2>
+      <p>
+        Ce qui transforme un assemblage de sources en un véritable référentiel&nbsp;: la charte que
+        les porteurs s'engagent à respecter, et le processus de fonctionnement (rôles et droits,
+        cycle de vie des fiches, déduplication des sources de vérité, diffusion des mises à jour et
+        éditorialisation partagée).
+      </p>
+      <GovernanceTabs />
     </div>
   );
 }
