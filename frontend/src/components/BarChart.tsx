@@ -6,6 +6,7 @@ interface BarChartProps {
   total?: number; // pour afficher un pourcentage ; sinon barre relative au max
   color?: string; // variable CSS DSFR
   emptyLabel?: string;
+  compact?: boolean;
 }
 
 // Diagramme à barres horizontales, sans dépendance (CSS pur, style DSFR).
@@ -15,11 +16,12 @@ export default function BarChart({
   total,
   color = "var(--background-action-high-blue-france)",
   emptyLabel = "Aucune donnée",
+  compact = false,
 }: BarChartProps) {
   const max = data.reduce((m, d) => Math.max(m, d.count), 0) || 1;
 
   return (
-    <section className="rnasp-chart">
+    <section className={`rnasp-chart${compact ? " rnasp-chart--compact" : ""}`}>
       <h3 className="fr-h6 fr-mb-2w">{title}</h3>
       {data.length === 0 ? (
         <p className="fr-text--sm" style={{ color: "var(--text-mention-grey)" }}>

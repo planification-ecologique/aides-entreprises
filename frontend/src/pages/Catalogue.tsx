@@ -147,7 +147,7 @@ function CatalogueInner() {
           <div className="rnasp-stats">
             <div className="rnasp-stat">
               <div className="rnasp-stat__num">{aides.length.toLocaleString("fr-FR")}</div>
-              <div className="rnasp-stat__label">dispositifs référencés</div>
+              <div className="rnasp-stat__label">dispositifs</div>
             </div>
             <div className="rnasp-stat">
               <div className="rnasp-stat__num">{porteurOptions.length.toLocaleString("fr-FR")}</div>

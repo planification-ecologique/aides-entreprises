@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useAides } from "../App";
 import DataState from "../components/DataState";
 import AideDetail from "../components/AideDetail";
-import { findDuplicates } from "../lib/duplicates";
+import { findDuplicates, DUPLICATE_DEFAULT_THRESHOLD } from "../lib/duplicates";
 import { findPorteurDuplicates } from "../lib/porteurs";
 import { TypeBadges } from "../components/Badges";
 import ExportButtons from "../components/ExportButtons";
@@ -84,12 +84,18 @@ function DupMember({
 }
 
 function DoublonsInner() {
-  const { aides } = useAides();
-  const [threshold, setThreshold] = useState(0.8);
+  const { aides, duplicateGroups, duplicatesReady } = useAides();
+  const [threshold, setThreshold] = useState(DUPLICATE_DEFAULT_THRESHOLD);
   const [detail, setDetail] = useState<Aide | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const groups = useMemo(() => findDuplicates(aides, threshold), [aides, threshold]);
+  const groups = useMemo(() => {
+    if (threshold === DUPLICATE_DEFAULT_THRESHOLD) {
+      if (duplicateGroups) return duplicateGroups;
+      if (!duplicatesReady) return [];
+    }
+    return findDuplicates(aides, threshold);
+  }, [aides, threshold, duplicateGroups, duplicatesReady]);
   const affected = useMemo(
     () => groups.reduce((n, g) => n + g.members.length, 0),
     [groups]
@@ -113,9 +119,9 @@ function DoublonsInner() {
         <div className="fr-container">
           <h1 className="fr-h2 fr-mb-1w">Dédoublonnage</h1>
           <p className="fr-text--lead" style={{ maxWidth: "62ch" }}>
-            Regroupement automatique des dispositifs dont les titres (et porteurs) se
-            ressemblent fortement. Outil d'aide à la qualité : chaque groupe est à vérifier
-            manuellement avant tout rapprochement ou fusion dans Grist.
+            Regroupement automatique des dispositifs similaires (titre, description, éligibilité
+            et porteurs). Outil d'aide à la qualité : chaque groupe est à vérifier manuellement
+            avant tout rapprochement ou fusion dans Grist.
           </p>
         </div>
       </section>
@@ -178,10 +184,10 @@ function DoublonsInner() {
         <div className="fr-callout fr-mb-4w">
           <h3 className="fr-callout__title fr-h5">Comment lire cette page&nbsp;?</h3>
           <p className="fr-callout__text fr-text--sm">
-            La similarité est calculée sur les mots significatifs du titre, bonifiée quand les
-            porteurs coïncident. Un score élevé (proche de 100&nbsp;%) signale des intitulés
-            quasi identiques ; un score plus bas peut révéler des variantes régionales ou des
-            millésimes différents d'un même dispositif.
+            La similarité combine titre (45&nbsp;%), description (35&nbsp;%) et éligibilité
+            (20&nbsp;%), bonifiée quand les porteurs coïncident. Un score élevé signale des
+            contenus quasi identiques ; un score plus bas peut révéler des variantes régionales
+            ou des millésimes différents d'un même dispositif.
           </p>
         </div>
 
@@ -223,10 +229,16 @@ function DoublonsInner() {
         </div>
 
         {groups.length === 0 ? (
+          !duplicatesReady && threshold === DUPLICATE_DEFAULT_THRESHOLD ? (
+            <div className="fr-alert fr-alert--info">
+              <p>Analyse des doublons en cours…</p>
+            </div>
+          ) : (
           <div className="fr-alert fr-alert--success">
             <h3 className="fr-alert__title">Aucun doublon au-dessus de ce seuil</h3>
             <p>Abaissez le seuil de similarité pour explorer des rapprochements plus lâches.</p>
           </div>
+          )
         ) : (
           <>
             <div

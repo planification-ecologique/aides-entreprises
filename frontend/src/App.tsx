@@ -1,12 +1,13 @@
 import { useEffect, useState, createContext, useContext } from "react";
 import { Routes, Route, NavLink, Link, useLocation } from "react-router-dom";
 import { fetchAides, parseCSV } from "./lib/data";
+import { DUPLICATE_DEFAULT_THRESHOLD, findDuplicates } from "./lib/duplicates";
 import { APP_NAME, APP_TITLE, APP_SEGMENT, GRIST_DOC_URL, SCHEMA_URL } from "./config";
 import Catalogue from "./pages/Catalogue";
 import Pilotage from "./pages/Pilotage";
 import Doublons from "./pages/Doublons";
 import APropos from "./pages/APropos";
-import type { Aide } from "./types";
+import type { Aide, DuplicateGroup } from "./types";
 
 // --- Contexte données -------------------------------------------------------
 
@@ -18,6 +19,8 @@ export interface AidesContextValue {
   error: string | null;
   reload: () => void;
   loadFromText: (text: string) => void;
+  duplicateGroups: DuplicateGroup[] | null;
+  duplicatesReady: boolean;
 }
 
 const AidesContext = createContext<AidesContextValue | null>(null);
@@ -34,9 +37,13 @@ function useAidesLoader(): AidesContextValue {
     aides: [],
     error: null,
   });
+  const [duplicateGroups, setDuplicateGroups] = useState<DuplicateGroup[] | null>(null);
+  const [duplicatesReady, setDuplicatesReady] = useState(false);
 
   const load = () => {
     setState((s) => ({ ...s, status: "loading", error: null }));
+    setDuplicateGroups(null);
+    setDuplicatesReady(false);
     fetchAides()
       .then((aides) => setState({ status: "ready", aides, error: null }))
       .catch((err: unknown) =>
@@ -45,6 +52,35 @@ function useAidesLoader(): AidesContextValue {
   };
 
   useEffect(load, []);
+
+  useEffect(() => {
+    if (state.status !== "ready" || state.aides.length === 0) {
+      setDuplicateGroups(null);
+      setDuplicatesReady(false);
+      return;
+    }
+
+    let cancelled = false;
+    setDuplicatesReady(false);
+    setDuplicateGroups(null);
+
+    const run = () => {
+      const groups = findDuplicates(state.aides, DUPLICATE_DEFAULT_THRESHOLD);
+      if (!cancelled) {
+        setDuplicateGroups(groups);
+        setDuplicatesReady(true);
+      }
+    };
+
+    const idle = window.requestIdleCallback?.(run, { timeout: 2000 });
+    const fallback = idle == null ? window.setTimeout(run, 0) : undefined;
+
+    return () => {
+      cancelled = true;
+      if (idle != null) window.cancelIdleCallback(idle);
+      if (fallback != null) window.clearTimeout(fallback);
+    };
+  }, [state.status, state.aides]);
 
   const loadFromText = (text: string) => {
     try {
@@ -55,7 +91,7 @@ function useAidesLoader(): AidesContextValue {
     }
   };
 
-  return { ...state, reload: load, loadFromText };
+  return { ...state, reload: load, loadFromText, duplicateGroups, duplicatesReady };
 }
 
 // --- En-tête DSFR -----------------------------------------------------------

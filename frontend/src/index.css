@@ -105,6 +105,48 @@ body {
   font-size: 0.875rem;
   margin-top: 0.25rem;
 }
+.rnasp-stats--dense {
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 0.625rem;
+}
+.rnasp-stat--dense {
+  padding: 0.625rem 0.75rem;
+  border-left-width: 3px;
+}
+.rnasp-stat--dense .rnasp-stat__num {
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.rnasp-stat--dense .rnasp-stat__label {
+  font-size: 0.75rem;
+  margin-top: 0.125rem;
+  line-height: 1.3;
+}
+.rnasp-stat__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.rnasp-stat__pct {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-mention-grey);
+}
+.rnasp-stat__pct--warn {
+  color: var(--text-default-warning, #b34000);
+}
+.rnasp-stat__hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--text-mention-grey);
+}
+.rnasp-stat__action {
+  display: inline-block;
+  margin-top: 0.35rem;
+}
 
 /* Layout filtres + résultats */
 .rnasp-layout {
@@ -306,16 +348,55 @@ body {
 }
 
 /* Tableau de bord : grille de graphiques */
+.rnasp-charts-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
 .rnasp-charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 1.5rem;
+  gap: 1rem;
+}
+.rnasp-charts--triple {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rnasp-charts--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 992px) {
+  .rnasp-charts--triple {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 768px) {
+  .rnasp-charts--pair {
+    grid-template-columns: 1fr;
+  }
 }
 .rnasp-chart {
   border: 1px solid var(--border-default-grey);
   border-radius: 0.5rem;
-  padding: 1.25rem 1.5rem;
+  padding: 1rem 1.25rem;
   background: var(--background-default-grey);
+}
+.rnasp-chart--compact {
+  padding: 0.875rem 1rem;
+}
+.rnasp-chart--compact .rnasp-bars {
+  gap: 0.35rem;
+}
+.rnasp-chart--compact .rnasp-bar-row {
+  grid-template-columns: minmax(5rem, 8rem) 1fr auto;
+  gap: 0.5rem;
+}
+.rnasp-chart--compact .rnasp-bar-label {
+  font-size: 0.75rem;
+}
+.rnasp-chart--compact .rnasp-bar-track {
+  height: 0.65rem;
+}
+.rnasp-chart--compact .rnasp-bar-value {
+  font-size: 0.75rem;
 }
 
 .rnasp-bars {
@@ -464,4 +545,13 @@ body {
 .rnasp-stat--warn .rnasp-stat__num,
 .rnasp-stat--alert .rnasp-stat__num {
   color: var(--text-default-grey);
+}
+.rnasp-stat--link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow 0.15s ease;
+}
+.rnasp-stat--link:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 18, 0.1);
 }

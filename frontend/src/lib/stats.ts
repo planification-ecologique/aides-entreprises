@@ -2,6 +2,20 @@ import type { Aide } from "../types";
 
 // Calculs statistiques pour le tableau de bord de pilotage (fonctions pures).
 
+function isBlank(raw: string | undefined): boolean {
+  return !raw || !String(raw).trim();
+}
+
+function isValidHttpUrl(raw: string | undefined): boolean {
+  if (isBlank(raw)) return false;
+  try {
+    const u = new URL(String(raw).trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export interface Slice {
   label: string;
   count: number;
@@ -109,4 +123,54 @@ export function regionsDistribution(aides: Aide[]): Slice[] {
       .filter((g) => g.scope === "Régional" && g.label)
       .map((g) => (g.label as string).replace(/^Région\s+/, ""))
   );
+}
+
+export interface QualityIssue {
+  id: string;
+  label: string;
+  count: number;
+  pct: number;
+}
+
+export const QUALITY_WARN_PCT = 20;
+
+export function pctOf(count: number, total: number): number {
+  if (total <= 0 || count <= 0) return 0;
+  return Math.round((count / total) * 100);
+}
+
+const QUALITY_CHECKS: { id: string; label: string; test: (a: Aide) => boolean }[] = [
+  { id: "sans-porteur", label: "Sans porteur", test: (a) => a._porteurNames.length === 0 },
+  { id: "sans-description", label: "Sans description", test: (a) => isBlank(a.description) },
+  { id: "sans-eligibilite", label: "Sans éligibilité", test: (a) => isBlank(a.eligibilite) },
+  { id: "sans-url", label: "Sans URL source", test: (a) => isBlank(a.url_source) },
+  {
+    id: "url-invalide",
+    label: "URL source invalide",
+    test: (a) => !isBlank(a.url_source) && !isValidHttpUrl(a.url_source),
+  },
+  { id: "sans-maj", label: "Sans date de mise à jour", test: (a) => isBlank(a.date_mise_a_jour) },
+  {
+    id: "sans-geo",
+    label: "Sans couverture géographique",
+    test: (a) => a._geo.length === 0 || a._scopes.every((s) => s === "Non précisé"),
+  },
+  { id: "sans-type", label: "Sans type d'aide", test: (a) => a._types.length === 0 },
+];
+
+// Comptage des champs manquants ou mal renseignés (une aide peut cumuler plusieurs problèmes).
+export function computeQualityIssues(aides: Aide[]): QualityIssue[] {
+  const counts = new Map<string, number>();
+  for (const { id } of QUALITY_CHECKS) counts.set(id, 0);
+
+  for (const a of aides) {
+    for (const { id, test } of QUALITY_CHECKS) {
+      if (test(a)) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+  }
+
+  return QUALITY_CHECKS.map(({ id, label }) => {
+    const count = counts.get(id) || 0;
+    return { id, label, count, pct: pctOf(count, aides.length) };
+  }).filter((q) => q.count > 0);
 }
