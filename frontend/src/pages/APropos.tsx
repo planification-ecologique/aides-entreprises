@@ -45,7 +45,7 @@ export default function APropos() {
       <p>
         Le <strong>catalogue</strong> permet de rechercher et filtrer les dispositifs par type
         d'aide, portée géographique, taille d'entreprise ciblée et porteur. La page{" "}
-        <strong>doublons potentiels</strong> aide à la qualité de la base&nbsp;: elle rapproche
+        <strong>dédoublonnage</strong> aide à la qualité de la base&nbsp;: elle rapproche
         automatiquement les dispositifs aux intitulés très proches, afin de repérer les
         redondances entre opérateurs et de les traiter à la source dans Grist.
       </p>

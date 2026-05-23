@@ -11,6 +11,7 @@ import requests
 from pipeline.export import write_csv
 from pipeline.sources import fetch_aides_entreprises, fetch_tee
 from pipeline.transform import (
+    canonicalize_porteurs,
     deduplicate_rows,
     ensure_schema_columns,
     transform_aides_entreprises,
@@ -55,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  ⚠ TEE ignoré : {exc}", file=sys.stderr)
 
     rows = ensure_schema_columns(deduplicate_rows(rows))
+    rows = canonicalize_porteurs(rows)
     write_csv(rows, args.output)
     print(f"Export : {args.output} ({len(rows)} lignes, UTF-8)")
     return 0

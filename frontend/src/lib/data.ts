@@ -75,6 +75,7 @@ export function parsePorteurs(raw: string | undefined | null): Porteur[] {
         .map((p): Porteur => ({
           nom: (p && p.nom ? String(p.nom) : "").trim(),
           roles: Array.isArray(p && p.roles) ? p.roles : [],
+          siren: p && p.siren != null ? String(p.siren).trim() || undefined : undefined,
         }))
         .filter((p) => p.nom);
     }

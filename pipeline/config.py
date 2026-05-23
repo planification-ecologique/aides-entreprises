@@ -132,3 +132,38 @@ PROFIL_TO_TAILLE = {
     "PME tous secteurs": "PME",
     "ETI et grande entreprise": "ETI|GE",
 }
+
+# --- Harmonisation des porteurs (canonicalisation inter-sources) ------------
+# Les sources écrivent un même organisme différemment (TEE en MAJUSCULES /
+# nom long, aides-entreprises en casse propre / forme courte). La passe
+# `canonicalize_porteurs` regroupe les variantes et choisit une forme canonique.
+#
+# Règle de choix : on privilégie la forme la plus COMPLÈTE (la plus longue) ;
+# la fréquence ne départage qu'entre variantes de TAILLE SIMILAIRE
+# (essentiellement pour retenir la bonne casse, ex. « Bpifrance » et non
+# « BPIFRANCE »). `PORTEUR_SIMILAR_RATIO` définit le seuil de « taille
+# similaire » : une variante est candidate si sa longueur >= ratio × longueur
+# de la plus longue variante du groupe.
+PORTEUR_SIMILAR_RATIO = 0.75
+
+# Overrides manuels (prioritaires sur la règle automatique).
+# Clé = un libellé quelconque du groupe (comparé en forme normalisée) ;
+# valeur = forme canonique à imposer (+ SIREN optionnel).
+# Exemple :
+#   PORTEUR_OVERRIDES = {
+#       "ADEME": {"nom": "ADEME", "siren": "385290309"},
+#   }
+PORTEUR_OVERRIDES: dict[str, dict[str, str]] = {
+    # On retient le sigle « ADEME » plutôt que le nom long (forme la plus
+    # reconnaissable). SIREN de l'ADEME : 385290309.
+    "ADEME": {"nom": "ADEME", "siren": "385290309"},
+}
+
+# --- Synchronisation Grist (écriture via API REST) --------------------------
+# Doc et table Grist cibles pour `pipeline.grist_sync`.
+# La clé API se lit dans la variable d'environnement GRIST_API_KEY
+# (jamais en clair dans le code ni dans le dépôt).
+GRIST_API_BASE = "https://grist.numerique.gouv.fr/o/planification-ecologique/api"
+GRIST_DOC_ID = "qiB74TM9H6DeG8tZTpMHrk"
+GRIST_TABLE_ID = "Dispositifs_aide_professionnels"
+GRIST_KEY_COLUMN = "id"  # colonne pivot pour l'upsert (add-or-update)

@@ -3,8 +3,11 @@ import { useAides } from "../App";
 import DataState from "../components/DataState";
 import AideDetail from "../components/AideDetail";
 import { findDuplicates } from "../lib/duplicates";
+import { findPorteurDuplicates } from "../lib/porteurs";
 import { TypeBadges } from "../components/Badges";
+import ExportButtons from "../components/ExportButtons";
 import { formatDate, normalize } from "../lib/data";
+import { duplicatesToCSV, duplicatesToJSON } from "../lib/export";
 import { GRIST_DOC_URL } from "../config";
 import type { Aide } from "../types";
 
@@ -91,6 +94,7 @@ function DoublonsInner() {
     () => groups.reduce((n, g) => n + g.members.length, 0),
     [groups]
   );
+  const porteurGroups = useMemo(() => findPorteurDuplicates(aides), [aides]);
 
   const toggleGroup = (id: string) =>
     setExpanded((prev) => {
@@ -107,7 +111,7 @@ function DoublonsInner() {
     <>
       <section className="rnasp-hero fr-py-6w fr-mb-4w">
         <div className="fr-container">
-          <h1 className="fr-h2 fr-mb-1w">Doublons potentiels</h1>
+          <h1 className="fr-h2 fr-mb-1w">Dédoublonnage</h1>
           <p className="fr-text--lead" style={{ maxWidth: "62ch" }}>
             Regroupement automatique des dispositifs dont les titres (et porteurs) se
             ressemblent fortement. Outil d'aide à la qualité : chaque groupe est à vérifier
@@ -117,8 +121,62 @@ function DoublonsInner() {
       </section>
 
       <div className="fr-container fr-mb-8w">
+        {/* Section 1 : doublons de porteurs */}
+        <section className="fr-mb-6w">
+          <h2 className="fr-h4 fr-mb-1w">Porteurs à harmoniser</h2>
+          <p className="fr-text--sm fr-mb-3w" style={{ color: "var(--text-mention-grey)", maxWidth: "70ch" }}>
+            Libellés qui désignent probablement le même organisme (sigle vs nom complet, casse,
+            accents, SIREN partagé). Harmoniser les porteurs dans Grist fiabilise les filtres et
+            les statistiques.
+          </p>
+
+          {porteurGroups.length === 0 ? (
+            <div className="fr-alert fr-alert--success fr-alert--sm">
+              <p>Aucun porteur en doublon détecté.</p>
+            </div>
+          ) : (
+            <>
+              <p className="fr-text--sm fr-mb-2w">
+                <strong>{porteurGroups.length}</strong> groupe(s) de porteurs à vérifier.
+              </p>
+              <div className="rnasp-dup-members" style={{ margin: 0 }}>
+                {porteurGroups.map((g) => (
+                  <div className="rnasp-dup-member" key={g.id}>
+                    <p className="fr-text--bold fr-mb-1v">{g.canonical}</p>
+                    <p className="fr-text--xs fr-mb-1v" style={{ color: "var(--text-mention-grey)" }}>
+                      {g.variants.length} variantes · {g.total} aide(s)
+                    </p>
+                    <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
+                      {g.variants.map((v, i) => (
+                        <li key={v.nom} className="fr-text--xs" style={{ marginBottom: 2 }}>
+                          <span style={{ fontWeight: i === 0 ? 700 : undefined }}>{v.nom}</span>{" "}
+                          <span style={{ color: "var(--text-mention-grey)" }}>({v.count})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <p className="fr-mt-2w">
+                <a
+                  className="fr-link fr-icon-edit-line fr-link--icon-left fr-text--sm"
+                  href={GRIST_DOC_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Harmoniser les porteurs dans Grist
+                </a>
+              </p>
+            </>
+          )}
+        </section>
+
+        <hr className="fr-mb-5w" />
+
+        {/* Section 2 : doublons d'aides */}
+        <h2 className="fr-h4 fr-mb-3w">Doublons d'aides</h2>
         <div className="fr-callout fr-mb-4w">
-          <h2 className="fr-callout__title fr-h5">Comment lire cette page&nbsp;?</h2>
+          <h3 className="fr-callout__title fr-h5">Comment lire cette page&nbsp;?</h3>
           <p className="fr-callout__text fr-text--sm">
             La similarité est calculée sur les mots significatifs du titre, bonifiée quand les
             porteurs coïncident. Un score élevé (proche de 100&nbsp;%) signale des intitulés
@@ -171,7 +229,22 @@ function DoublonsInner() {
           </div>
         ) : (
           <>
-            <div className="fr-mb-2w" style={{ textAlign: "right" }}>
+            <div
+              className="fr-mb-2w"
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                flexWrap: "wrap",
+              }}
+            >
+              <ExportButtons
+                baseName="rnasp-doublons"
+                count={groups.length}
+                getCSV={() => duplicatesToCSV(groups)}
+                getJSON={() => duplicatesToJSON(groups)}
+              />
               <button
                 className="fr-btn fr-btn--sm fr-btn--tertiary"
                 onClick={allOpen ? collapseAll : expandAll}

@@ -12,6 +12,7 @@ requests = "^2.31.0"
 
 [tool.poetry.scripts]
 aides-pipeline = "pipeline.main:main"
+aides-grist-sync = "pipeline.grist_sync:main"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

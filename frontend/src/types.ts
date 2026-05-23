@@ -4,6 +4,21 @@
 export interface Porteur {
   nom: string;
   roles: string[];
+  siren?: string;
+}
+
+// Variante d'un même porteur (libellé + nombre d'aides).
+export interface PorteurVariant {
+  nom: string;
+  count: number;
+}
+
+// Groupe de porteurs probablement identiques (sigle / nom long / casse…).
+export interface PorteurDuplicateGroup {
+  id: string;
+  variants: PorteurVariant[]; // triées par fréquence décroissante
+  total: number; // total d'aides concernées
+  canonical: string; // forme suggérée (la plus fréquente)
 }
 
 // Portée géographique décodée à partir d'un code (REG-44, DEP-971, PAYS-99100…).
@@ -67,7 +82,7 @@ export interface Aide extends RawAide {
   _search: string;
 }
 
-// Groupe de doublons potentiels.
+// Groupe de dédoublonnage.
 export interface DuplicateGroup {
   id: string;
   members: Aide[];

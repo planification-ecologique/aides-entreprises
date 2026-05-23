@@ -1,24 +1,48 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAides } from "../App";
 import DataState from "../components/DataState";
 import BarChart from "../components/BarChart";
+import SearchableSelect from "../components/SearchableSelect";
 import { computeKpis, countValues, regionsDistribution } from "../lib/stats";
 import { TYPE_LABELS, TAILLE_LABELS } from "../lib/data";
 import { GRIST_DOC_URL } from "../config";
 
 function PilotageInner() {
   const { aides } = useAides();
+  const [selPorteur, setSelPorteur] = useState("");
 
-  const kpis = useMemo(() => computeKpis(aides), [aides]);
-  const byType = useMemo(() => countValues(aides, (a) => a._types, TYPE_LABELS), [aides]);
-  const byTaille = useMemo(() => countValues(aides, (a) => a._tailles, TAILLE_LABELS), [aides]);
-  const byScope = useMemo(() => countValues(aides, (a) => a._scopes), [aides]);
+  const porteurSelectOptions = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of aides) {
+      for (const p of a._porteurNames) {
+        if (!p) continue;
+        map.set(p, (map.get(p) || 0) + 1);
+      }
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "fr"))
+      .map(([name, count]) => ({
+        value: name,
+        label: name,
+        hint: count.toLocaleString("fr-FR"),
+      }));
+  }, [aides]);
+
+  const filtered = useMemo(() => {
+    if (!selPorteur) return aides;
+    return aides.filter((a) => a._porteurNames.includes(selPorteur));
+  }, [aides, selPorteur]);
+
+  const kpis = useMemo(() => computeKpis(filtered), [filtered]);
+  const byType = useMemo(() => countValues(filtered, (a) => a._types, TYPE_LABELS), [filtered]);
+  const byTaille = useMemo(() => countValues(filtered, (a) => a._tailles, TAILLE_LABELS), [filtered]);
+  const byScope = useMemo(() => countValues(filtered, (a) => a._scopes), [filtered]);
   const byPorteur = useMemo(
-    () => countValues(aides, (a) => a._porteurNames).slice(0, 12),
-    [aides]
+    () => countValues(filtered, (a) => a._porteurNames).slice(0, 12),
+    [filtered]
   );
-  const byRegion = useMemo(() => regionsDistribution(aides).slice(0, 12), [aides]);
+  const byRegion = useMemo(() => regionsDistribution(filtered).slice(0, 12), [filtered]);
 
   return (
     <>
@@ -33,16 +57,49 @@ function PilotageInner() {
       </section>
 
       <div className="fr-container fr-mb-8w">
+        <div className="fr-grid-row fr-grid-row--gutters fr-mb-5w fr-grid-row--middle">
+          <div className="fr-col-12 fr-col-md-8">
+            <SearchableSelect
+              options={porteurSelectOptions}
+              value={selPorteur}
+              onChange={setSelPorteur}
+              placeholder="Rechercher un porteur…"
+              allLabel="Tous les porteurs"
+              ariaLabel="Filtrer par porteur"
+            />
+          </div>
+          {selPorteur && (
+            <div className="fr-col-12 fr-col-md-4">
+              <button
+                type="button"
+                className="fr-btn fr-btn--tertiary-no-outline fr-icon-close-line fr-btn--icon-left fr-mt-md-4w"
+                onClick={() => setSelPorteur("")}
+              >
+                Réinitialiser le filtre
+              </button>
+            </div>
+          )}
+        </div>
+
+        {selPorteur && (
+          <p className="fr-text--sm fr-text-mention--grey fr-mb-4w">
+            Vue filtrée pour <strong>{selPorteur}</strong> —{" "}
+            {kpis.total.toLocaleString("fr-FR")} dispositif{kpis.total > 1 ? "s" : ""}.
+          </p>
+        )}
+
         {/* Indicateurs clés */}
         <div className="rnasp-stats fr-mb-5w">
           <div className="rnasp-stat">
             <div className="rnasp-stat__num">{kpis.total.toLocaleString("fr-FR")}</div>
             <div className="rnasp-stat__label">dispositifs référencés</div>
           </div>
-          <div className="rnasp-stat">
-            <div className="rnasp-stat__num">{kpis.porteurs.toLocaleString("fr-FR")}</div>
-            <div className="rnasp-stat__label">porteurs d'aides</div>
-          </div>
+          {!selPorteur && (
+            <div className="rnasp-stat">
+              <div className="rnasp-stat__num">{kpis.porteurs.toLocaleString("fr-FR")}</div>
+              <div className="rnasp-stat__label">porteurs d'aides</div>
+            </div>
+          )}
           <div className="rnasp-stat">
             <div className="rnasp-stat__num">{kpis.national.toLocaleString("fr-FR")}</div>
             <div className="rnasp-stat__label">aides nationales</div>
@@ -107,21 +164,23 @@ function PilotageInner() {
             color="var(--artwork-minor-blue-cumulus, #417dc4)"
             emptyLabel="Aucune aide régionale"
           />
-          <div style={{ gridColumn: "1 / -1" }}>
-            <BarChart
-              title="Principaux porteurs (top 12)"
-              data={byPorteur}
-              total={kpis.total}
-              color="var(--background-action-high-blue-france)"
-            />
-          </div>
+          {!selPorteur && (
+            <div style={{ gridColumn: "1 / -1" }}>
+              <BarChart
+                title="Principaux porteurs (top 12)"
+                data={byPorteur}
+                total={kpis.total}
+                color="var(--background-action-high-blue-france)"
+              />
+            </div>
+          )}
         </div>
 
         <div className="fr-callout fr-callout--blue-cumulus fr-mt-5w">
           <h2 className="fr-callout__title fr-h6">Améliorer la qualité de la base</h2>
           <p className="fr-callout__text fr-text--sm">
             Les indicateurs de fraîcheur et la page{" "}
-            <Link to="/doublons">doublons potentiels</Link> aident à repérer ce qui doit être
+            <Link to="/doublons">dédoublonnage</Link> aident à repérer ce qui doit être
             corrigé. Les modifications se font dans la base Grist.
           </p>
           <a

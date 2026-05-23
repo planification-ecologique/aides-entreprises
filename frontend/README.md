@@ -13,7 +13,7 @@ Les données sont récupérées **directement dans le navigateur** depuis l'expo
   d'entreprise, porteur), cartes paginées et fiche détaillée par dispositif.
 - **Pilotage** : tableau de bord (volumétrie, répartitions par type/portée/taille/porteur/région,
   indicateurs de fraîcheur : aides clôturant bientôt, à actualiser).
-- **Doublons potentiels** : rapprochement automatique (similarité de titres + porteurs) pour
+- **Dédoublonnage** : rapprochement automatique (similarité de titres + porteurs) pour
   repérer les redondances dans la base, avec seuil ajustable.
 - **Lien Grist** clair partout : la consultation se fait dans l'app, l'édition dans Grist après
   connexion **ProConnect** (droits attribués par correspondance du domaine e-mail du porteur).

@@ -1,7 +1,7 @@
 import { normalize } from "./data";
 import type { Aide, DuplicateGroup } from "../types";
 
-// Détection de doublons potentiels côté navigateur.
+// Détection de dédoublonnage côté navigateur.
 //
 // Stratégie (rapide même sur quelques milliers de lignes) :
 //  1. Tokenisation du titre normalisé.
@@ -44,7 +44,7 @@ interface Cluster {
   porteurOverlap: boolean;
 }
 
-// Retourne des groupes de doublons potentiels, triés par score décroissant.
+// Retourne des groupes de dédoublonnage, triés par score décroissant.
 // threshold : seuil de similarité de Jaccard (0..1).
 //
 // Clustering par "graine" (centroïde) plutôt que par lien simple : un dispositif

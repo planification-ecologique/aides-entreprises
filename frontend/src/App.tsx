@@ -159,7 +159,7 @@ function Header() {
                   className="fr-nav__link"
                   style={({ isActive }) => ({ fontWeight: isActive ? 700 : undefined })}
                 >
-                  Doublons potentiels
+                  Dédoublonnage
                 </NavLink>
               </li>
               <li className="fr-nav__item">

@@ -5,7 +5,9 @@ import DataState from "../components/DataState";
 import AideCard from "../components/AideCard";
 import AideDetail from "../components/AideDetail";
 import Pagination from "../components/Pagination";
+import ExportButtons from "../components/ExportButtons";
 import { normalize, TYPE_LABELS } from "../lib/data";
+import { aidesToCSV, aidesToJSON } from "../lib/export";
 import type { Aide } from "../types";
 
 const PAGE_SIZE = 24;
@@ -235,9 +237,25 @@ function CatalogueInner() {
               </button>
             </div>
 
-            <p className="fr-text--sm" style={{ color: "var(--text-mention-grey)" }}>
-              {filtered.length.toLocaleString("fr-FR")} aide(s) — page {safePage}/{totalPages}
-            </p>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "1rem",
+                flexWrap: "wrap",
+              }}
+            >
+              <p className="fr-text--sm fr-mb-0" style={{ color: "var(--text-mention-grey)" }}>
+                {filtered.length.toLocaleString("fr-FR")} aide(s) — page {safePage}/{totalPages}
+              </p>
+              <ExportButtons
+                baseName="rnasp-aides"
+                count={filtered.length}
+                getCSV={() => aidesToCSV(filtered)}
+                getJSON={() => aidesToJSON(filtered)}
+              />
+            </div>
 
             {pageItems.length === 0 ? (
               <div className="fr-alert fr-alert--info fr-mt-2w">
