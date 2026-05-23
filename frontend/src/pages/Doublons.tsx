@@ -1,19 +1,22 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useAides } from "../App";
 import DataState from "../components/DataState";
 import AideDetail from "../components/AideDetail";
-import { findDuplicates, DUPLICATE_DEFAULT_THRESHOLD } from "../lib/duplicates";
+import {
+  DUPLICATE_DEFAULT_THRESHOLD,
+  findSimilarGroups,
+  splitSimilarGroups,
+} from "../lib/duplicates";
 import { findPorteurDuplicates } from "../lib/porteurs";
 import { TypeBadges } from "../components/Badges";
 import ExportButtons from "../components/ExportButtons";
 import { formatDate, normalize } from "../lib/data";
 import { duplicatesToCSV, duplicatesToJSON } from "../lib/export";
 import { GRIST_DOC_URL } from "../config";
-import type { Aide } from "../types";
+import type { Aide, DuplicateGroup } from "../types";
 
 function PorteurList({ names, commonNorms }: { names: string[]; commonNorms: Set<string> }) {
   if (names.length === 0) return <>Porteur non précisé</>;
-  // Porteur(s) commun(s) au groupe en premier.
   const ordered = [...names].sort((a, b) => {
     const ca = commonNorms.has(normalize(a)) ? 0 : 1;
     const cb = commonNorms.has(normalize(b)) ? 0 : 1;
@@ -83,35 +86,234 @@ function DupMember({
   );
 }
 
+function GroupList({
+  groups,
+  expanded,
+  onToggle,
+  onOpenDetail,
+}: {
+  groups: DuplicateGroup[];
+  expanded: Set<string>;
+  onToggle: (id: string) => void;
+  onOpenDetail: (a: Aide) => void;
+}) {
+  return (
+    <>
+      {groups.map((g) => {
+        const open = expanded.has(g.id);
+        const isFamily = g.kind === "family";
+        const groupTitle = isFamily
+          ? g.suggestedParent || g.members[0]?.titre || "Sans titre"
+          : g.members[0]?.titre || "Sans titre";
+        const commonNorms = new Set(g.commonPorteurs.map(normalize));
+        const territoryHint =
+          g.territoryLabels && g.territoryLabels.length > 0
+            ? g.territoryLabels.slice(0, 4).join(", ") +
+              (g.territoryLabels.length > 4 ? "…" : "")
+            : null;
+
+        return (
+          <div className="rnasp-dup-group" key={g.id}>
+            <div className="rnasp-dup-head">
+              <button
+                className="rnasp-dup-toggle"
+                aria-expanded={open}
+                onClick={() => onToggle(g.id)}
+              >
+                <span
+                  className={`fr-icon-arrow-right-s-line rnasp-chevron ${
+                    open ? "rnasp-chevron--open" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="rnasp-dup-title">{groupTitle}</span>
+                <span className="rnasp-dup-badges">
+                  <span
+                    className={`fr-badge fr-badge--sm ${
+                      isFamily ? "fr-badge--warning" : "fr-badge--purple-glycine"
+                    }`}
+                  >
+                    {g.members.length} {isFamily ? "déclinaisons" : "aides"}
+                  </span>
+                  <span
+                    className={`fr-badge fr-badge--sm ${
+                      g.score >= 0.85
+                        ? "fr-badge--error"
+                        : g.score >= 0.65
+                        ? "fr-badge--warning"
+                        : "fr-badge--info"
+                    }`}
+                  >
+                    {Math.round(g.score * 100)}%
+                  </span>
+                  {isFamily && (
+                    <span className="fr-badge fr-badge--sm fr-badge--info fr-badge--no-icon">
+                      Famille territoriale
+                    </span>
+                  )}
+                  {g.sameTitle && !isFamily && (
+                    <span className="fr-badge fr-badge--sm fr-badge--error">Titre identique</span>
+                  )}
+                  {g.porteurOverlap && (
+                    <span className="fr-badge fr-badge--sm fr-badge--green-menthe fr-badge--no-icon">
+                      Porteur commun
+                      {g.commonPorteurs.length > 0 ? ` : ${g.commonPorteurs[0]}` : ""}
+                    </span>
+                  )}
+                  {isFamily && territoryHint && (
+                    <span className="fr-badge fr-badge--sm fr-badge--new fr-badge--no-icon">
+                      {territoryHint}
+                    </span>
+                  )}
+                </span>
+              </button>
+              <a
+                className="fr-link fr-icon-edit-line fr-link--icon-left fr-text--sm"
+                href={GRIST_DOC_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {isFamily ? "Renseigner le parent dans Grist" : "Traiter dans Grist"}
+              </a>
+            </div>
+            {isFamily && g.suggestedParent && (
+              <p className="fr-text--xs fr-px-3w fr-mb-0" style={{ color: "var(--text-mention-grey)" }}>
+                Programme parent suggéré : <strong>{g.suggestedParent}</strong> (champ{" "}
+                <code>programmes_parents</code>)
+              </p>
+            )}
+            {open && (
+              <div className="rnasp-dup-members">
+                {g.members.map((m) => (
+                  <DupMember
+                    key={m._key}
+                    aide={m}
+                    commonNorms={commonNorms}
+                    onOpen={onOpenDetail}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function SimilaritySection({
+  title,
+  description,
+  groups,
+  emptyTitle,
+  emptyText,
+  exportBaseName,
+  expanded,
+  onToggle,
+  onExpandAll,
+  onCollapseAll,
+  onOpenDetail,
+  loading,
+}: {
+  title: string;
+  description: string;
+  groups: DuplicateGroup[];
+  emptyTitle: string;
+  emptyText: string;
+  exportBaseName: string;
+  expanded: Set<string>;
+  onToggle: (id: string) => void;
+  onExpandAll: () => void;
+  onCollapseAll: () => void;
+  onOpenDetail: (a: Aide) => void;
+  loading?: boolean;
+}) {
+  const allOpen = groups.length > 0 && groups.every((g) => expanded.has(g.id));
+
+  return (
+    <section className="fr-mb-6w">
+      <h2 className="fr-h4 fr-mb-1w">{title}</h2>
+      <p className="fr-text--sm fr-mb-3w" style={{ color: "var(--text-mention-grey)", maxWidth: "72ch" }}>
+        {description}
+      </p>
+
+      {loading ? (
+        <div className="fr-alert fr-alert--info fr-alert--sm">
+          <p>Analyse en cours…</p>
+        </div>
+      ) : groups.length === 0 ? (
+        <div className="fr-alert fr-alert--success fr-alert--sm">
+          <h3 className="fr-alert__title">{emptyTitle}</h3>
+          <p>{emptyText}</p>
+        </div>
+      ) : (
+        <>
+          <p className="fr-text--sm fr-mb-2w">
+            <strong>{groups.length}</strong> groupe{groups.length > 1 ? "s" : ""} ·{" "}
+            <strong>{groups.reduce((n, g) => n + g.members.length, 0)}</strong> aide(s)
+          </p>
+          <div
+            className="fr-mb-2w"
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "1rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <ExportButtons
+              baseName={exportBaseName}
+              count={groups.length}
+              getCSV={() => duplicatesToCSV(groups)}
+              getJSON={() => duplicatesToJSON(groups)}
+            />
+            <button
+              className="fr-btn fr-btn--sm fr-btn--tertiary"
+              onClick={allOpen ? onCollapseAll : onExpandAll}
+            >
+              {allOpen ? "Tout replier" : "Tout déplier"}
+            </button>
+          </div>
+          <GroupList
+            groups={groups}
+            expanded={expanded}
+            onToggle={onToggle}
+            onOpenDetail={onOpenDetail}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
 function DoublonsInner() {
-  const { aides, duplicateGroups, duplicatesReady } = useAides();
+  const { aides, similarityGroups, similarityReady } = useAides();
   const [threshold, setThreshold] = useState(DUPLICATE_DEFAULT_THRESHOLD);
   const [detail, setDetail] = useState<Aide | null>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [expandedDup, setExpandedDup] = useState<Set<string>>(new Set());
+  const [expandedFam, setExpandedFam] = useState<Set<string>>(new Set());
 
-  const groups = useMemo(() => {
+  const allGroups = useMemo(() => {
     if (threshold === DUPLICATE_DEFAULT_THRESHOLD) {
-      if (duplicateGroups) return duplicateGroups;
-      if (!duplicatesReady) return [];
+      if (similarityGroups) return similarityGroups;
+      if (!similarityReady) return [];
     }
-    return findDuplicates(aides, threshold);
-  }, [aides, threshold, duplicateGroups, duplicatesReady]);
-  const affected = useMemo(
-    () => groups.reduce((n, g) => n + g.members.length, 0),
-    [groups]
-  );
-  const porteurGroups = useMemo(() => findPorteurDuplicates(aides), [aides]);
+    return findSimilarGroups(aides, threshold);
+  }, [aides, threshold, similarityGroups, similarityReady]);
 
-  const toggleGroup = (id: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const expandAll = () => setExpanded(new Set(groups.map((g) => g.id)));
-  const collapseAll = () => setExpanded(new Set());
-  const allOpen = groups.length > 0 && groups.every((g) => expanded.has(g.id));
+  const { duplicates, families } = useMemo(() => splitSimilarGroups(allGroups), [allGroups]);
+  const porteurGroups = useMemo(() => findPorteurDuplicates(aides), [aides]);
+  const loading = !similarityReady && threshold === DUPLICATE_DEFAULT_THRESHOLD;
+
+  const toggle =
+    (setter: Dispatch<SetStateAction<Set<string>>>) => (id: string) =>
+      setter((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
 
   return (
     <>
@@ -119,21 +321,18 @@ function DoublonsInner() {
         <div className="fr-container">
           <h1 className="fr-h2 fr-mb-1w">Dédoublonnage</h1>
           <p className="fr-text--lead" style={{ maxWidth: "62ch" }}>
-            Regroupement automatique des dispositifs similaires (titre, description, éligibilité
-            et porteurs). Outil d'aide à la qualité : chaque groupe est à vérifier manuellement
-            avant tout rapprochement ou fusion dans Grist.
+            Repère les vrais doublons à fusionner et les familles de dispositifs (déclinaisons
+            territoriales) à relier via un programme parent.
           </p>
         </div>
       </section>
 
       <div className="fr-container fr-mb-8w">
-        {/* Section 1 : doublons de porteurs */}
         <section className="fr-mb-6w">
           <h2 className="fr-h4 fr-mb-1w">Porteurs à harmoniser</h2>
           <p className="fr-text--sm fr-mb-3w" style={{ color: "var(--text-mention-grey)", maxWidth: "70ch" }}>
             Libellés qui désignent probablement le même organisme (sigle vs nom complet, casse,
-            accents, SIREN partagé). Harmoniser les porteurs dans Grist fiabilise les filtres et
-            les statistiques.
+            accents, SIREN partagé).
           </p>
 
           {porteurGroups.length === 0 ? (
@@ -163,35 +362,24 @@ function DoublonsInner() {
                   </div>
                 ))}
               </div>
-              <p className="fr-mt-2w">
-                <a
-                  className="fr-link fr-icon-edit-line fr-link--icon-left fr-text--sm"
-                  href={GRIST_DOC_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Harmoniser les porteurs dans Grist
-                </a>
-              </p>
             </>
           )}
         </section>
 
         <hr className="fr-mb-5w" />
 
-        {/* Section 2 : doublons d'aides */}
-        <h2 className="fr-h4 fr-mb-3w">Doublons d'aides</h2>
         <div className="fr-callout fr-mb-4w">
           <h3 className="fr-callout__title fr-h5">Comment lire cette page&nbsp;?</h3>
           <p className="fr-callout__text fr-text--sm">
             La similarité combine titre (45&nbsp;%), description (35&nbsp;%) et éligibilité
-            (20&nbsp;%), bonifiée quand les porteurs coïncident. Un score élevé signale des
-            contenus quasi identiques ; un score plus bas peut révéler des variantes régionales
-            ou des millésimes différents d'un même dispositif.
+            (20&nbsp;%). Un contenu proche avec des <strong>territoires distincts</strong> est
+            classé en <strong>famille territoriale</strong> (programme parent commun). Un contenu
+            proche sur le <strong>même territoire</strong> ou avec la <strong>même URL source</strong>{" "}
+            est un <strong>doublon probable</strong> à fusionner.
           </p>
         </div>
 
-        <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom fr-mb-4w">
+        <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom fr-mb-5w">
           <div className="fr-col-12 fr-col-md-6">
             <label className="fr-label" htmlFor="threshold">
               Seuil de similarité : <strong>{Math.round(threshold * 100)}&nbsp;%</strong>
@@ -206,132 +394,57 @@ function DoublonsInner() {
               value={threshold}
               onChange={(e) => {
                 setThreshold(parseFloat(e.target.value));
-                setExpanded(new Set());
+                setExpandedDup(new Set());
+                setExpandedFam(new Set());
               }}
               style={{ width: "100%" }}
             />
-            <p className="fr-text--xs" style={{ color: "var(--text-mention-grey)" }}>
-              Plus le seuil est bas, plus de rapprochements (et de faux positifs) apparaissent.
-            </p>
           </div>
           <div className="fr-col-12 fr-col-md-6">
-            <div className="rnasp-stats">
-              <div className="rnasp-stat">
-                <div className="rnasp-stat__num">{groups.length}</div>
-                <div className="rnasp-stat__label">groupes détectés</div>
+            <div className="rnasp-stats rnasp-stats--dense">
+              <div className="rnasp-stat rnasp-stat--dense">
+                <div className="rnasp-stat__num">{duplicates.length}</div>
+                <div className="rnasp-stat__label">doublons probables</div>
               </div>
-              <div className="rnasp-stat">
-                <div className="rnasp-stat__num">{affected}</div>
-                <div className="rnasp-stat__label">aides concernées</div>
+              <div className="rnasp-stat rnasp-stat--dense">
+                <div className="rnasp-stat__num">{families.length}</div>
+                <div className="rnasp-stat__label">familles territoriales</div>
               </div>
             </div>
           </div>
         </div>
 
-        {groups.length === 0 ? (
-          !duplicatesReady && threshold === DUPLICATE_DEFAULT_THRESHOLD ? (
-            <div className="fr-alert fr-alert--info">
-              <p>Analyse des doublons en cours…</p>
-            </div>
-          ) : (
-          <div className="fr-alert fr-alert--success">
-            <h3 className="fr-alert__title">Aucun doublon au-dessus de ce seuil</h3>
-            <p>Abaissez le seuil de similarité pour explorer des rapprochements plus lâches.</p>
-          </div>
-          )
-        ) : (
-          <>
-            <div
-              className="fr-mb-2w"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "1rem",
-                flexWrap: "wrap",
-              }}
-            >
-              <ExportButtons
-                baseName="rnasp-doublons"
-                count={groups.length}
-                getCSV={() => duplicatesToCSV(groups)}
-                getJSON={() => duplicatesToJSON(groups)}
-              />
-              <button
-                className="fr-btn fr-btn--sm fr-btn--tertiary"
-                onClick={allOpen ? collapseAll : expandAll}
-              >
-                {allOpen ? "Tout replier" : "Tout déplier"}
-              </button>
-            </div>
-            {groups.map((g) => {
-              const open = expanded.has(g.id);
-              const groupTitle = g.members[0]?.titre || "Sans titre";
-              const commonNorms = new Set(g.commonPorteurs.map(normalize));
-              return (
-                <div className="rnasp-dup-group" key={g.id}>
-                  <div className="rnasp-dup-head">
-                    <button
-                      className="rnasp-dup-toggle"
-                      aria-expanded={open}
-                      onClick={() => toggleGroup(g.id)}
-                    >
-                      <span
-                        className={`fr-icon-arrow-right-s-line rnasp-chevron ${
-                          open ? "rnasp-chevron--open" : ""
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span className="rnasp-dup-title">{groupTitle}</span>
-                      <span className="rnasp-dup-badges">
-                        <span className="fr-badge fr-badge--sm fr-badge--purple-glycine">
-                          {g.members.length} aides
-                        </span>
-                        <span
-                          className={`fr-badge fr-badge--sm ${
-                            g.score >= 0.85
-                              ? "fr-badge--error"
-                              : g.score >= 0.65
-                              ? "fr-badge--warning"
-                              : "fr-badge--info"
-                          }`}
-                        >
-                          {Math.round(g.score * 100)}%
-                        </span>
-                        {g.sameTitle && (
-                          <span className="fr-badge fr-badge--sm fr-badge--error">
-                            Titre identique
-                          </span>
-                        )}
-                        {g.porteurOverlap && (
-                          <span className="fr-badge fr-badge--sm fr-badge--green-menthe fr-badge--no-icon">
-                            Porteur commun
-                            {g.commonPorteurs.length > 0 ? ` : ${g.commonPorteurs[0]}` : ""}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                    <a
-                      className="fr-link fr-icon-edit-line fr-link--icon-left fr-text--sm"
-                      href={GRIST_DOC_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Traiter dans Grist
-                    </a>
-                  </div>
-                  {open && (
-                    <div className="rnasp-dup-members">
-                      {g.members.map((m) => (
-                        <DupMember key={m._key} aide={m} commonNorms={commonNorms} onOpen={setDetail} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </>
-        )}
+        <SimilaritySection
+          title="Doublons probables"
+          description="Dispositifs très similaires sur un même territoire ou partageant la même URL source. À vérifier avant fusion ou suppression dans Grist."
+          groups={duplicates}
+          emptyTitle="Aucun doublon probable"
+          emptyText="Abaissez le seuil pour explorer d'autres rapprochements."
+          exportBaseName="rnasp-doublons"
+          expanded={expandedDup}
+          onToggle={toggle(setExpandedDup)}
+          onExpandAll={() => setExpandedDup(new Set(duplicates.map((g) => g.id)))}
+          onCollapseAll={() => setExpandedDup(new Set())}
+          onOpenDetail={setDetail}
+          loading={loading}
+        />
+
+        <hr className="fr-mb-5w" />
+
+        <SimilaritySection
+          title="Familles territoriales"
+          description="Même modèle de dispositif décliné sur plusieurs territoires. Conserver chaque fiche et renseigner le programme parent (programmes_parents) pour expliciter la parentalité."
+          groups={families}
+          emptyTitle="Aucune famille détectée"
+          emptyText="Les déclinaisons régionales apparaîtront ici lorsque le contenu est proche mais les territoires distincts."
+          exportBaseName="rnasp-familles"
+          expanded={expandedFam}
+          onToggle={toggle(setExpandedFam)}
+          onExpandAll={() => setExpandedFam(new Set(families.map((g) => g.id)))}
+          onCollapseAll={() => setExpandedFam(new Set())}
+          onOpenDetail={setDetail}
+          loading={loading}
+        />
       </div>
 
       {detail && <AideDetail aide={detail} onClose={() => setDetail(null)} />}

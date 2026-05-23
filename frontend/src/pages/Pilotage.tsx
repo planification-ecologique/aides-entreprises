@@ -70,7 +70,7 @@ function MetricTile({
 }
 
 function PilotageInner() {
-  const { aides, duplicateGroups, duplicatesReady } = useAides();
+  const { aides, similarityGroups, similarityReady } = useAides();
   const [selPorteur, setSelPorteur] = useState("");
 
   const porteurSelectOptions = useMemo(() => {
@@ -97,10 +97,14 @@ function PilotageInner() {
 
   const kpis = useMemo(() => computeKpis(filtered), [filtered]);
   const qualityIssues = useMemo(() => computeQualityIssues(filtered), [filtered]);
+  const duplicateOnly = useMemo(
+    () => (similarityGroups || []).filter((g) => g.kind === "duplicate"),
+    [similarityGroups]
+  );
   const dupStats = useMemo(() => {
-    if (!duplicateGroups) return { groupCount: 0, affected: 0 };
-    return duplicateStatsForSelection(duplicateGroups, filtered);
-  }, [duplicateGroups, filtered]);
+    if (!similarityGroups) return { groupCount: 0, affected: 0 };
+    return duplicateStatsForSelection(duplicateOnly, filtered);
+  }, [similarityGroups, duplicateOnly, filtered]);
   const byType = useMemo(() => countValues(filtered, (a) => a._types, TYPE_LABELS), [filtered]);
   const byTaille = useMemo(() => countValues(filtered, (a) => a._tailles, TAILLE_LABELS), [filtered]);
   const byScope = useMemo(() => countValues(filtered, (a) => a._scopes), [filtered]);
@@ -186,14 +190,14 @@ function PilotageInner() {
               count={dupStats.affected}
               label="aides en doublon potentiel"
               total={kpis.total}
-              loading={!duplicatesReady}
-              href={duplicatesReady ? "/doublons" : undefined}
+              loading={!similarityReady}
+              href={similarityReady ? "/doublons" : undefined}
               hint={
-                duplicatesReady
+                similarityReady
                   ? `${dupStats.groupCount.toLocaleString("fr-FR")} groupe${dupStats.groupCount > 1 ? "s" : ""} · seuil ${Math.round(DUPLICATE_DEFAULT_THRESHOLD * 100)} %`
                   : "analyse en cours"
               }
-              showPct={duplicatesReady}
+              showPct={similarityReady}
             />
           </div>
 

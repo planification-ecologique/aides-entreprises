@@ -42,9 +42,11 @@ export function aidesToJSON(aides: Aide[]): string {
 
 const GROUP_COLS = [
   "groupe_id",
+  "groupe_type",
   "groupe_score",
   "groupe_titre_identique",
   "groupe_porteur_commun",
+  "groupe_parent_suggere",
 ];
 
 export function duplicatesToCSV(groups: DuplicateGroup[]): string {
@@ -53,9 +55,11 @@ export function duplicatesToCSV(groups: DuplicateGroup[]): string {
   for (const g of groups) {
     const meta = [
       g.id,
+      g.kind,
       g.score.toFixed(3),
       g.sameTitle ? "oui" : "non",
       g.commonPorteurs.join(" | "),
+      g.suggestedParent || "",
     ];
     for (const m of g.members) {
       rows.push([...meta, ...SCHEMA_FIELDS.map((f) => m[f] ?? "")]);
@@ -68,10 +72,13 @@ export function duplicatesToJSON(groups: DuplicateGroup[]): string {
   return JSON.stringify(
     groups.map((g) => ({
       id: g.id,
+      type: g.kind,
       score: g.score,
       titreIdentique: g.sameTitle,
       porteurCommun: g.porteurOverlap,
       porteursCommuns: g.commonPorteurs,
+      parentSuggere: g.suggestedParent,
+      territoires: g.territoryLabels,
       membres: g.members.map(cleanAide),
     })),
     null,

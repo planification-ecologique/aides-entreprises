@@ -82,7 +82,9 @@ export interface Aide extends RawAide {
   _search: string;
 }
 
-// Groupe de dédoublonnage.
+export type SimilarityKind = "duplicate" | "family";
+
+// Groupe de similarité (doublon probable ou famille territoriale).
 export interface DuplicateGroup {
   id: string;
   members: Aide[];
@@ -91,4 +93,9 @@ export interface DuplicateGroup {
   // Porteur(s) présent(s) chez tous les membres (libellés d'affichage).
   commonPorteurs: string[];
   sameTitle: boolean;
+  kind: SimilarityKind;
+  /** Libellé suggéré pour programmes_parents (familles uniquement). */
+  suggestedParent?: string;
+  /** Territoires distincts couverts par la famille. */
+  territoryLabels?: string[];
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState, createContext, useContext } from "react";
 import { Routes, Route, NavLink, Link, useLocation } from "react-router-dom";
 import { fetchAides, parseCSV } from "./lib/data";
-import { DUPLICATE_DEFAULT_THRESHOLD, findDuplicates } from "./lib/duplicates";
+import { DUPLICATE_DEFAULT_THRESHOLD, findSimilarGroups } from "./lib/duplicates";
 import { APP_NAME, APP_TITLE, APP_SEGMENT, GRIST_DOC_URL, SCHEMA_URL } from "./config";
 import Catalogue from "./pages/Catalogue";
 import Pilotage from "./pages/Pilotage";
@@ -19,8 +19,8 @@ export interface AidesContextValue {
   error: string | null;
   reload: () => void;
   loadFromText: (text: string) => void;
-  duplicateGroups: DuplicateGroup[] | null;
-  duplicatesReady: boolean;
+  similarityGroups: DuplicateGroup[] | null;
+  similarityReady: boolean;
 }
 
 const AidesContext = createContext<AidesContextValue | null>(null);
@@ -37,13 +37,13 @@ function useAidesLoader(): AidesContextValue {
     aides: [],
     error: null,
   });
-  const [duplicateGroups, setDuplicateGroups] = useState<DuplicateGroup[] | null>(null);
-  const [duplicatesReady, setDuplicatesReady] = useState(false);
+  const [similarityGroups, setSimilarityGroups] = useState<DuplicateGroup[] | null>(null);
+  const [similarityReady, setSimilarityReady] = useState(false);
 
   const load = () => {
     setState((s) => ({ ...s, status: "loading", error: null }));
-    setDuplicateGroups(null);
-    setDuplicatesReady(false);
+    setSimilarityGroups(null);
+    setSimilarityReady(false);
     fetchAides()
       .then((aides) => setState({ status: "ready", aides, error: null }))
       .catch((err: unknown) =>
@@ -55,20 +55,20 @@ function useAidesLoader(): AidesContextValue {
 
   useEffect(() => {
     if (state.status !== "ready" || state.aides.length === 0) {
-      setDuplicateGroups(null);
-      setDuplicatesReady(false);
+      setSimilarityGroups(null);
+      setSimilarityReady(false);
       return;
     }
 
     let cancelled = false;
-    setDuplicatesReady(false);
-    setDuplicateGroups(null);
+    setSimilarityReady(false);
+    setSimilarityGroups(null);
 
     const run = () => {
-      const groups = findDuplicates(state.aides, DUPLICATE_DEFAULT_THRESHOLD);
+      const groups = findSimilarGroups(state.aides, DUPLICATE_DEFAULT_THRESHOLD);
       if (!cancelled) {
-        setDuplicateGroups(groups);
-        setDuplicatesReady(true);
+        setSimilarityGroups(groups);
+        setSimilarityReady(true);
       }
     };
 
@@ -91,7 +91,7 @@ function useAidesLoader(): AidesContextValue {
     }
   };
 
-  return { ...state, reload: load, loadFromText, duplicateGroups, duplicatesReady };
+  return { ...state, reload: load, loadFromText, similarityGroups, similarityReady };
 }
 
 // --- En-tête DSFR -----------------------------------------------------------
