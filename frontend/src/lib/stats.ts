@@ -156,6 +156,26 @@ const QUALITY_CHECKS: { id: string; label: string; test: (a: Aide) => boolean }[
     test: (a) => a._geo.length === 0 || a._scopes.every((s) => s === "Non précisé"),
   },
   { id: "sans-type", label: "Sans type d'aide", test: (a) => a._types.length === 0 },
+  {
+    id: "source-alerte",
+    label: "Alerte source (contenu modifié)",
+    test: (a) => !isBlank(a.source_alerte) && a.source_alerte !== "lien_mort",
+  },
+  {
+    id: "source-lien-mort",
+    label: "Lien source mort",
+    test: (a) => a.source_statut === "lien_mort" || a.source_alerte === "lien_mort",
+  },
+  {
+    id: "source-cloturee",
+    label: "Source indique clôture",
+    test: (a) => a.source_statut === "cloturee",
+  },
+  {
+    id: "sans-verif-source",
+    label: "URL sans vérification source",
+    test: (a) => !isBlank(a.url_source) && isBlank(a.source_verifie_le),
+  },
 ];
 
 // Comptage des champs manquants ou mal renseignés (une aide peut cumuler plusieurs problèmes).

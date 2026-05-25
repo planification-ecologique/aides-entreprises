@@ -94,6 +94,18 @@ export default function AideDetail({ aide, onClose }: { aide: Aide | null; onClo
             <Row label="Identifiant">
               <code className="fr-text--xs">{aide.id}</code>
             </Row>
+            {aide.source_verifie_le && (
+              <Row label="Source vérifiée le">{formatDate(aide.source_verifie_le)}</Row>
+            )}
+            {aide.source_statut && (
+              <Row label="Statut source">{aide.source_statut}</Row>
+            )}
+            {aide.source_url_origine && (
+              <Row label="Origine URL">{aide.source_url_origine}</Row>
+            )}
+            {aide.source_alerte && (
+              <Row label="Alertes source">{aide.source_alerte.replace(/\|/g, ", ")}</Row>
+            )}
           </dl>
         </section>
 

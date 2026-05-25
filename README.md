@@ -35,6 +35,33 @@ poetry run aides-pipeline
 # → output/dispositifs-aide-professionnels.csv
 ```
 
+### Vérification des sources
+
+Colonnes : `source_url_origine`, `source_verifie_le`, `source_statut`,
+`source_contenu_hash`, `source_snapshot`, `source_alerte` (à créer aussi dans Grist).
+
+**Liens morts (sans Linkup)** — requêtes HTTP HEAD/GET, gratuit, parallélisable :
+
+```bash
+poetry run aides-check-links              # dry-run
+poetry run aides-check-links --apply --workers 12
+```
+
+404 / erreur réseau → `source_statut=lien_mort`. 403 / timeout → `incertain`
+(souvent pare-feu, pas forcément mort).
+
+**Linkup (optionnel)** — URL manquantes + changements de contenu métier.
+Clé : `LINKUP_API_KEY`. Hash = instantané sémantique (éligibilité, dates…), pas HTML brut.
+
+```bash
+export LINKUP_API_KEY=…
+poetry run aides-linkup-enrich --apply --limit 20
+poetry run aides-linkup-monitor --apply
+```
+
+CI hebdo : `.github/workflows/linkup-verify.yml` — `aides-check-links` toujours ;
+`aides-linkup-monitor` seulement si le secret `LINKUP_API_KEY` est défini.
+
 ### Synchronisation vers Grist (optionnelle)
 
 Pousse le CSV consolidé dans la table Grist par **upsert sur la colonne `id`**

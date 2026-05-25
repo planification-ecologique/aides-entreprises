@@ -1,0 +1,64 @@
+# Contrôle hebdomadaire des sources :
+# - liens morts : HTTP seul (pas de secret)
+# - contenu métier : Linkup si LINKUP_API_KEY est définie
+# - Grist : si GRIST_SYNC_ENABLED=true et GRIST_API_KEY
+
+name: Vérification sources
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Nombre max de lignes à contrôler (vide = toutes)"
+        required: false
+        default: ""
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pip install poetry
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Build consolidated CSV
+        run: poetry run aides-pipeline
+
+      - name: Check dead links (HTTP, sans Linkup)
+        run: |
+          LIMIT="${{ github.event.inputs.limit }}"
+          ARGS="--apply --workers 12"
+          if [ -n "$LIMIT" ]; then ARGS="$ARGS --limit $LIMIT"; fi
+          poetry run aides-check-links $ARGS
+
+      - name: Monitor content changes (Linkup, optionnel)
+        if: ${{ secrets.LINKUP_API_KEY != '' }}
+        env:
+          LINKUP_API_KEY: ${{ secrets.LINKUP_API_KEY }}
+        run: |
+          LIMIT="${{ github.event.inputs.limit }}"
+          ARGS="--apply --delay 0.8"
+          if [ -n "$LIMIT" ]; then ARGS="$ARGS --limit $LIMIT"; fi
+          poetry run aides-linkup-monitor $ARGS
+
+      - name: Upload verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dispositifs-apres-verification
+          path: output/dispositifs-aide-professionnels.csv
+
+      - name: Sync to Grist
+        if: vars.GRIST_SYNC_ENABLED == 'true'
+        env:
+          GRIST_API_KEY: ${{ secrets.GRIST_API_KEY }}
+        run: poetry run aides-grist-sync --apply

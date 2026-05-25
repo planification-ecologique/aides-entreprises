@@ -59,6 +59,7 @@ def transform(rows: list[dict[str, str]]) -> list[dict[str, str]]:
         eligibilite = (source.get("eligibilite") or "").strip()
         parsed = _parse_eligibilite(eligibilite)
         date_maj = iso_from_date(source.get("date_mise_a_jour", "")) or now
+        url_source = (source.get("url_source") or "").strip()
 
         output.append(
             {
@@ -70,7 +71,8 @@ def transform(rows: list[dict[str, str]]) -> list[dict[str, str]]:
                 "types_aides": (source.get("types_aides") or "financement").strip(),
                 "porteurs": (source.get("porteurs") or "[]").strip(),
                 "programmes_parents": (source.get("programmes_parents") or "").strip(),
-                "url_source": (source.get("url_source") or "").strip(),
+                "url_source": url_source,
+                "source_url_origine": "open_data" if url_source else "",
                 "cibles": "professionnels",
                 "eligibilite_geographique": (
                     source.get("eligibilite_geographique") or "PAYS-99100"

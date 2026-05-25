@@ -13,6 +13,9 @@ requests = "^2.31.0"
 [tool.poetry.scripts]
 aides-pipeline = "pipeline.main:main"
 aides-grist-sync = "pipeline.grist_sync:main"
+aides-check-links = "pipeline.check_links:main"
+aides-linkup-enrich = "pipeline.linkup_enrich:main"
+aides-linkup-monitor = "pipeline.linkup_monitor:main"
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

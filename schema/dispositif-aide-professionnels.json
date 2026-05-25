@@ -273,6 +273,48 @@
       "description": "Certaines aides sont découpées en deux dispositifs distincts : celui de l'étude d'éligibilité, et celui de la demande de paiement, qui est toujours publié plus tard. Ce champ sert donc à retrouver, pour un dispositif de demande de paiement, le dispositif d'étude d'éligibilité concerné. Il contient l'identifiant dudit dispositif.",
       "example": "DSP000123",
       "type": "string"
+    },
+    {
+      "name": "source_url_origine",
+      "title": "Origine de l'URL source",
+      "description": "Provenance de url_source : open_data (jeu initial), linkup (recherche automatique) ou vide.",
+      "example": "open_data",
+      "type": "string"
+    },
+    {
+      "name": "source_verifie_le",
+      "title": "Source vérifiée le",
+      "description": "Date du dernier contrôle automatique de la page source (ISO 8601).",
+      "example": "2026-05-25T08:00:00Z",
+      "type": "datetime"
+    },
+    {
+      "name": "source_statut",
+      "title": "Statut de la source",
+      "description": "État déduit de la page : actif, cloturee, lien_mort, incertain.",
+      "example": "actif",
+      "type": "string"
+    },
+    {
+      "name": "source_contenu_hash",
+      "title": "Empreinte du contenu métier",
+      "description": "Hash SHA-256 (tronqué) d'un instantané sémantique (titre page, éligibilité, dates, montants) — pas du HTML brut.",
+      "example": "a3f2c1b9e8d74f2a1c0b5e6d7f8a9b0c",
+      "type": "string"
+    },
+    {
+      "name": "source_snapshot",
+      "title": "Instantané sémantique source",
+      "description": "JSON des champs métier extraits de la page (base de comparaison entre deux contrôles).",
+      "example": "{\"titre_sur_page\":\"…\",\"statut_dispositif\":\"actif\"}",
+      "type": "string"
+    },
+    {
+      "name": "source_alerte",
+      "title": "Alertes source",
+      "description": "Champs métier modifiés depuis le dernier contrôle (séparés par |) : titre, statut, date_cloture, eligibilite, montants, lien_mort.",
+      "example": "eligibilite|date_cloture",
+      "type": "string"
     }
   ]
 }

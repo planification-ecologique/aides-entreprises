@@ -302,6 +302,7 @@ def transform(data: dict[str, Any]) -> list[dict[str, str]]:
         url_source = extract_url(aide.get("complements_sources", ""))
         if not url_source:
             url_source = extract_url(aide.get("complements_formulaires", ""))
+        source_url_origine = "open_data" if url_source else ""
 
         rows.append(
             {
@@ -314,6 +315,7 @@ def transform(data: dict[str, Any]) -> list[dict[str, str]]:
                 "porteurs": _format_porteurs(aide.get("financeurs", ""), financeurs_by_id),
                 "programmes_parents": "",
                 "url_source": url_source,
+                "source_url_origine": source_url_origine,
                 "cibles": "professionnels",
                 "eligibilite_geographique": _eligibilite_geographique(aide, territoires),
                 "eligibilite_geographique_exclusions": "",

@@ -66,6 +66,12 @@ export interface RawAide {
   ciblage_naf?: string;
   ciblage_naf_exclusions?: string;
   chainage_paiement?: string;
+  source_url_origine?: string;
+  source_verifie_le?: string;
+  source_statut?: string;
+  source_contenu_hash?: string;
+  source_snapshot?: string;
+  source_alerte?: string;
 }
 
 // Ligne enrichie utilisée par l'interface.

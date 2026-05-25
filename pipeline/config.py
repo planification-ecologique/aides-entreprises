@@ -61,6 +61,18 @@ SCHEMA_COLUMNS = [
     "chainage_paiement",
 ]
 
+# Extension RNASP — vérification des pages source (Linkup, hors schéma Etalab PR #8).
+SOURCE_VERIFICATION_COLUMNS = [
+    "source_url_origine",  # open_data | linkup | vide
+    "source_verifie_le",  # ISO 8601 — dernier contrôle de la page
+    "source_statut",  # actif | cloturee | lien_mort | incertain
+    "source_contenu_hash",  # hash du snapshot sémantique (pas de la page HTML)
+    "source_snapshot",  # JSON des champs métier extraits (base des comparaisons)
+    "source_alerte",  # champs modifiés depuis le dernier contrôle (séparés par |)
+]
+
+SCHEMA_COLUMNS = SCHEMA_COLUMNS + SOURCE_VERIFICATION_COLUMNS
+
 NAMESPACE_AIDES_ENTREPRISES = "aides-entreprises.fr"
 
 REGION_CODE_TO_COG = {

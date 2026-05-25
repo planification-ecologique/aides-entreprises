@@ -51,6 +51,12 @@ export const FIELD_TITLES: Record<string, string> = {
   ciblage_naf: "Codes NAF",
   ciblage_naf_exclusions: "Codes NAF exclus",
   chainage_paiement: "Chaînage paiement",
+  source_url_origine: "Origine de l'URL source",
+  source_verifie_le: "Source vérifiée le",
+  source_statut: "Statut de la source",
+  source_contenu_hash: "Empreinte contenu source",
+  source_snapshot: "Instantané source",
+  source_alerte: "Alertes source",
 };
 
 // --- Helpers de parsing -----------------------------------------------------
