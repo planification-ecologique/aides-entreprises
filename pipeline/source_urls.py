@@ -11,12 +11,21 @@ from pipeline.transform.common import extract_url, iso_now
 
 LinkStatus = Literal["ok", "lien_mort", "incertain"]
 
-USER_AGENT = "aides-entreprises-pipeline/1.0 (source link check)"
+# Plusieurs sites .gouv.fr coupent HEAD avec un UA « bot » (ex. travail-emploi).
+# UA navigateur + repli GET si HEAD échoue.
+DEFAULT_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (compatible; RNASP-link-check/1.0; "
+        "+https://github.com/etalab/aides-entreprises)"
+    ),
+    "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "fr-FR,fr;q=0.9",
+}
 
 
 def make_http_session() -> requests.Session:
     session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
+    session.headers.update(DEFAULT_HEADERS)
     return session
 
 
@@ -30,24 +39,59 @@ def classify_http_status(code: int) -> LinkStatus:
     return "ok"
 
 
-def check_url_status(url: str, session: requests.Session) -> LinkStatus:
-    """HEAD puis GET si besoin ; pas d'appel Linkup."""
-    try:
+def _request_status(
+    session: requests.Session,
+    url: str,
+    *,
+    method: str,
+) -> int:
+    if method == "head":
         resp = session.head(url, allow_redirects=True, timeout=15)
-        status = classify_http_status(resp.status_code)
+    else:
+        resp = session.get(url, allow_redirects=True, timeout=25, stream=True)
+        resp.close()
+    return resp.status_code
+
+
+def _check_once(url: str, session: requests.Session) -> LinkStatus:
+    """HEAD puis GET ; erreurs réseau → incertain (pas lien_mort)."""
+    methods = ("head", "get")
+    saw_error = False
+    last_status: LinkStatus = "incertain"
+
+    for method in methods:
+        try:
+            code = _request_status(session, url, method=method)
+        except requests.Timeout:
+            saw_error = True
+            continue
+        except requests.RequestException:
+            saw_error = True
+            continue
+
+        status = classify_http_status(code)
+        last_status = status
         if status == "ok":
             return "ok"
         if status == "lien_mort":
             return "lien_mort"
-        if resp.status_code == 405:
-            resp = session.get(url, allow_redirects=True, timeout=20, stream=True)
-            resp.close()
-            return classify_http_status(resp.status_code)
+        if method == "head":
+            continue
         return status
-    except requests.Timeout:
-        return "incertain"
-    except requests.RequestException:
-        return "lien_mort"
+
+    return "incertain" if saw_error else last_status
+
+
+def check_url_status(url: str, session: requests.Session) -> LinkStatus:
+    """Deux passages pour limiter les faux « morts » (reset TCP sous charge)."""
+    last = "incertain"
+    for _ in range(2):
+        last = _check_once(url, session)
+        if last == "ok":
+            return "ok"
+        if last == "lien_mort":
+            return "lien_mort"
+    return last
 
 
 def patch_link_check(row: dict[str, str], status: LinkStatus) -> dict[str, str] | None:
@@ -116,9 +160,10 @@ def check_rows_links(
 
     updated = 0
     dead = 0
-    session = make_http_session()
+    workers = max(1, min(workers, 16))
 
     if workers <= 1 or len(targets) == 1:
+        session = make_http_session()
         for _idx, row in targets:
             patch = check_row_link(row, session)
             if patch:
@@ -130,8 +175,7 @@ def check_rows_links(
 
     def _job(item: tuple[int, dict[str, str]]) -> tuple[int, dict[str, str] | None]:
         _idx, row = item
-        local = make_http_session()
-        return _idx, check_row_link(row, local)
+        return _idx, check_row_link(row, make_http_session())
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(_job, item): item for item in targets}

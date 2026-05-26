@@ -37,7 +37,7 @@ jobs:
       - name: Check dead links (HTTP, sans Linkup)
         run: |
           LIMIT="${{ github.event.inputs.limit }}"
-          ARGS="--apply --workers 12"
+          ARGS="--apply --workers 6"
           if [ -n "$LIMIT" ]; then ARGS="$ARGS --limit $LIMIT"; fi
           poetry run aides-check-links $ARGS
 

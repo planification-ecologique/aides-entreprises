@@ -23,8 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--workers",
         type=int,
-        default=8,
-        help="Requêtes HTTP parallèles (défaut : 8).",
+        default=6,
+        help="Requêtes HTTP parallèles (défaut : 6, évite les resets .gouv.fr).",
     )
     args = parser.parse_args(argv)
 

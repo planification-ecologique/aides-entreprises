@@ -1,4 +1,4 @@
-from pipeline.source_urls import classify_http_status, patch_link_check
+from pipeline.source_urls import check_url_status, classify_http_status, make_http_session, patch_link_check
 
 
 def test_classify_dead_codes():
@@ -21,8 +21,14 @@ def test_patch_clears_dead_alert_when_ok():
     assert patch.get("source_alerte") == ""
 
 
+def test_travail_emploi_not_dead_with_browser_ua():
+    url = "https://travail-emploi.gouv.fr/laide-aux-employeurs-qui-recrutent-en-apprentissage"
+    assert check_url_status(url, make_http_session()) == "ok"
+
+
 if __name__ == "__main__":
     test_classify_dead_codes()
     test_classify_waf_as_incertain()
     test_patch_clears_dead_alert_when_ok()
+    test_travail_emploi_not_dead_with_browser_ua()
     print("ok")
