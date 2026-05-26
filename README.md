@@ -1,34 +1,55 @@
-# Aides entreprises — pipeline open data
+# Aides entreprises — frontend RNASP & pipeline open data
 
-Pipeline qui agrège les **aides publiques aux entreprises** en open data et produit un CSV au format **`dispositif-aide-professionnels`** ([PR #8](https://github.com/etalab/schema-dispositif-aide/pull/8)).
+Monorepo qui expose une **interface de consultation** (RNASP — volet Entreprises et professionnels), agrège les **aides publiques aux entreprises** en open data, et produit un CSV au format **`dispositif-aide-professionnels`** ([PR #8](https://github.com/etalab/schema-dispositif-aide/pull/8)).
 
-## Sources (entreprises)
+| Volet | Rôle | Stack |
+|-------|------|-------|
+| [`frontend/`](frontend/) | Catalogue, pilotage, dédoublonnage | Vite, React, TypeScript, DSFR |
+| [`pipeline/`](pipeline/) | Agrégation, normalisation, export CSV, sync Grist | Python 3.10+, Poetry |
 
-| Source | Accès | Dispositifs |
-|--------|--------|-------------|
-| [Aides entreprises](https://www.data.gouv.fr/datasets/aides-entreprises/) | CSV publics `data.aides-entreprises.fr` | ~2 400 |
-| [Catalogue TEE](https://www.data.gouv.fr/datasets/catalogue-des-dispositifs-daides-a-la-transition-ecologique-pour-les-entreprises/) | CSV data.gouv.fr | ~220 |
-
-### Hors périmètre actuel
-
-| Source | Statut |
-|--------|--------|
-| [Aides Territoires](https://www.data.gouv.fr/dataservices/api-aides-territoires/) | Retiré — périmètre territorial large, JWT requis |
-| [Aides Agri](https://aides-agri.beta.gouv.fr/) | Pas de jeu open data public ; export CSV admin interne seulement ([`interop.py`](https://github.com/betagouv/aides-agri/blob/main/apps/aides/interop.py)). À intégrer quand publié sur data.gouv.fr |
-| [les-aides.fr (CCI)](https://les-aides.fr/api) | API gratuite mais **non Licence Ouverte** : la CCI Hauts-de-France revendique la PI sur tout le contenu ; téléchargement intégral interdit, quota 720 req/jour (au-delà : convention), attribution « Contenu produit par Les-aides.fr » obligatoire, usage non lucratif. Recouvrement probablement fort avec `aides-entreprises.fr`. Intégration uniquement via convention CCI + arrangement de licence. |
+Le frontend charge l'export CSV **directement dans le navigateur** (consultation read-only, édition dans Grist via ProConnect). Le pipeline alimente la table Grist `Dispositifs_aide_professionnels`.
 
 ## Prérequis
 
-- Python 3.10+
-- [Poetry](https://python-poetry.org/)
+- Node.js 18+ et npm — frontend
+- Python 3.10+ et [Poetry](https://python-poetry.org/) — pipeline
 
-## Installation
+## Frontend (RNASP)
+
+Interface de visualisation du référentiel : **catalogue** (recherche, filtres, fiches),
+**pilotage** (volumétrie, répartitions, fraîcheur des données), **dédoublonnage**
+(rapprochement automatique titres + porteurs). Export CSV/JSON des résultats filtrés.
+
+### Démarrage
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173
+```
+
+```bash
+npm run typecheck   # vérification des types
+npm run build       # build de production dans dist/
+npm run preview     # prévisualisation du build
+npm run deploy      # build + déploiement Firebase Hosting
+```
+
+Configuration (URL export Grist, liens document/schéma) : [`frontend/src/config.ts`](frontend/src/config.ts).
+Détails fonctionnels et pistes à venir : [`frontend/README.md`](frontend/README.md).
+
+> **CORS** : si Grist bloque la requête depuis le navigateur, l'app propose un repli
+> (chargement manuel d'un export CSV).
+
+## Pipeline
+
+### Installation
 
 ```bash
 poetry install
 ```
 
-## Utilisation
+### Utilisation
 
 ```bash
 poetry run aides-pipeline
@@ -52,7 +73,34 @@ Doc/table/base ciblés et colonne pivot : voir `GRIST_*` dans
 `--doc/--table/--base/--key`). À lancer depuis une machine ayant accès au
 serveur Grist.
 
+## Sources (entreprises)
+
+| Source | Accès | Dispositifs |
+|--------|--------|-------------|
+| [Aides entreprises](https://www.data.gouv.fr/datasets/aides-entreprises/) | CSV publics `data.aides-entreprises.fr` | ~2 400 |
+| [Catalogue TEE](https://www.data.gouv.fr/datasets/catalogue-des-dispositifs-daides-a-la-transition-ecologique-pour-les-entreprises/) | CSV data.gouv.fr | ~220 |
+
+### Hors périmètre actuel
+
+| Source | Statut |
+|--------|--------|
+| [Aides Territoires](https://www.data.gouv.fr/dataservices/api-aides-territoires/) | Retiré — périmètre territorial large, JWT requis |
+| [Aides Agri](https://aides-agri.beta.gouv.fr/) | Pas de jeu open data public ; export CSV admin interne seulement ([`interop.py`](https://github.com/betagouv/aides-agri/blob/main/apps/aides/interop.py)). À intégrer quand publié sur data.gouv.fr |
+| [les-aides.fr (CCI)](https://les-aides.fr/api) | API gratuite mais **non Licence Ouverte** : la CCI Hauts-de-France revendique la PI sur tout le contenu ; téléchargement intégral interdit, quota 720 req/jour (au-delà : convention), attribution « Contenu produit par Les-aides.fr » obligatoire, usage non lucratif. Recouvrement probablement fort avec `aides-entreprises.fr`. Intégration uniquement via convention CCI + arrangement de licence. |
+
 ## Architecture
+
+### Frontend
+
+```
+frontend/src/
+  pages/          # Catalogue, Pilotage, Doublons, Gouvernance, À propos
+  components/     # cartes, graphiques, filtres, export
+  lib/            # chargement CSV, stats, dédoublonnage, géo
+  config.ts       # URLs Grist et métadonnées app
+```
+
+### Pipeline
 
 ```
 pipeline/transform/
