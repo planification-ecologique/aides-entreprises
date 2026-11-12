@@ -1,5 +1,7 @@
 # Aides entreprises — frontend RNASP & pipeline open data
 
+<img width="1163" height="876" alt="Screenshot 2026-11-12 at 3 23 51 PM" src="https://github.com/user-attachments/assets/6e3e6ca4-3df1-42bf-b837-325a3397f7a6" />
+
 Monorepo qui expose une **interface de consultation** (RNASP — volet Entreprises et professionnels), agrège les **aides publiques aux entreprises** en open data, et produit un CSV au format **`dispositif-aide-professionnels`** ([PR #8](https://github.com/etalab/schema-dispositif-aide/pull/8)).
 
 | Volet | Rôle | Stack |
