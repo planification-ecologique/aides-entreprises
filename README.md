@@ -19,8 +19,10 @@ Le frontend charge l'export CSV **directement dans le navigateur** (consultation
 ## Frontend (RNASP)
 
 Interface de visualisation du référentiel : **catalogue** (recherche, filtres, fiches),
-**pilotage** (volumétrie, répartitions, fraîcheur des données), **dédoublonnage**
-(rapprochement automatique titres + porteurs). Export CSV/JSON des résultats filtrés.
+**pilotage** (volumétrie, répartitions, fraîcheur et complétude), **dédoublonnage**
+(doublons probables, familles territoriales, porteurs à harmoniser), **à propos**
+(charte et gouvernance). Export CSV/JSON des résultats filtrés et des groupes de
+dédoublonnage.
 
 ### Démarrage
 
@@ -36,6 +38,9 @@ npm run build       # build de production dans dist/
 npm run preview     # prévisualisation du build
 npm run deploy      # build + déploiement Firebase Hosting
 ```
+
+`npm run deploy` appelle `firebase deploy` : la CLI Firebase doit être
+disponible, et le projet cible est celui de [`frontend/.firebaserc`](frontend/.firebaserc).
 
 Configuration (URL export Grist, liens document/schéma) : [`frontend/src/config.ts`](frontend/src/config.ts).
 Détails fonctionnels et pistes à venir : [`frontend/README.md`](frontend/README.md).
@@ -96,7 +101,7 @@ serveur Grist.
 
 ```
 frontend/src/
-  pages/          # Catalogue, Pilotage, Doublons, Gouvernance, À propos
+  pages/          # Catalogue, Pilotage, Doublons, À propos (dont gouvernance)
   components/     # cartes, graphiques, filtres, export
   lib/            # chargement CSV, stats, dédoublonnage, géo
   config.ts       # URLs Grist et métadonnées app
@@ -125,8 +130,9 @@ taille similaire (réglage `PORTEUR_SIMILAR_RATIO`). Table d'override prioritair
 
 Référence : [`schema/dispositif-aide-professionnels.json`](schema/dispositif-aide-professionnels.json)
 
-Extension **professionnels** (PR #8) : effectifs, taille, secteurs, NAF, bases juridiques, chaînage paiement, etc.
+Extension **professionnels** ([PR #8](https://github.com/etalab/schema-dispositif-aide/pull/8), fusionnée dans `etalab/schema-dispositif-aide`) : effectifs, taille, secteurs, NAF, bases juridiques, chaînage paiement, etc.
 
-## Licence des données
+## Licences
 
-[Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+- Code : [MIT](LICENSE)
+- Données : [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
